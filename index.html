@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>어비스 서바이버 v7.2 (Abyss Survivor: Diablo Gothic Edition)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0b10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+    #stage-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #15141c 0%, #08090d 100%);
+    }
+    #gameCanvas {
+      display: block;
+      background: #101118;
+      box-shadow: 0 0 42px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(178, 140, 74, 0.28);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="gameCanvas" width="1600" height="900"></canvas>
+  </div>
+
+  <!-- Abyss Survivor v7.2 Modular Scripts (file:// & static hosting compatible) -->
+  <script src="js/core.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/render.js"></script>
+</body>
+</html>

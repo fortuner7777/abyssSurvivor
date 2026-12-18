@@ -1,0 +1,8 @@
+# Build / export archives
+*.zip
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
