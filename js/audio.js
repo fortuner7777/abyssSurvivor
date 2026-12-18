@@ -65,82 +65,87 @@
   }
 
   function buildBladeHit(pitch, seed) {
-    const count = (SFX_SR * 0.062) | 0;
+    const count = (SFX_SR * 0.068) | 0;
     const out = new Float32Array(count);
     const rnd = seededRand(seed);
-    let phBody = 0, phSteel = 0, bpLow = 0, bpBand = 0;
+    let phBody = 0, phWarm = 0, lp = 0;
     for (let i = 0; i < count; i++) {
       const t = i / SFX_SR;
       const p = i / count;
-      const atk = Math.min(1, t / 0.0014);
-      const fBody = (58 + 175 * Math.exp(-t * 68)) * pitch;
+      const atk = Math.min(1, t / 0.0032);
+      const env = atk * Math.exp(-p * 4.8);
+
+      // Smooth warm low-mid thump instead of clipped distortion
+      const fBody = (72 + 128 * Math.exp(-t * 58)) * pitch;
       phBody += (2 * Math.PI * fBody) / SFX_SR;
-      const body = Math.tanh(Math.sin(phBody) * 1.95) * 0.62 * atk * Math.exp(-p * 5.2);
+      const body = Math.sin(phBody) * 0.54 * env;
 
+      // Gentle woody/velvet harmonic overtone
+      const fWarm = (240 + 180 * Math.exp(-t * 75)) * pitch;
+      phWarm += (2 * Math.PI * fWarm) / SFX_SR;
+      const warm = Math.sin(phWarm) * 0.20 * atk * Math.exp(-p * 6.5);
+
+      // Softly low-passed air transient (no harsh metallic hiss)
       const white = rnd() * 2 - 1;
-      const cutoff = (780 + 1750 * Math.exp(-t * 55)) * pitch;
-      const fSvf = 2 * Math.sin(Math.PI * Math.min(0.42, cutoff / SFX_SR));
-      bpLow += fSvf * bpBand;
-      bpBand += fSvf * (white - bpLow - 0.42 * bpBand);
-      const slash = bpBand * 0.52 * atk * Math.exp(-p * 6.8);
+      lp += 0.14 * (white - lp);
+      const air = lp * 0.22 * atk * Math.exp(-p * 8.5);
 
-      phSteel += (2 * Math.PI * 920 * pitch) / SFX_SR;
-      const steel = Math.sin(phSteel) * Math.exp(-t * 135) * 0.20 * atk;
-
-      out[i] = Math.tanh((body + slash + steel) * 1.18) * 0.78;
+      out[i] = Math.tanh((body + warm + air) * 0.95) * 0.62;
     }
     return toBuffer(out);
   }
 
   function buildCritCleave(pitch, seed) {
-    const count = (SFX_SR * 0.094) | 0;
+    const count = (SFX_SR * 0.098) | 0;
     const out = new Float32Array(count);
     const rnd = seededRand(seed);
-    let phBody = 0, phR1 = 0, phR2 = 0, bpLow = 0, bpBand = 0;
+    let phBody = 0, phBell1 = 0, phBell2 = 0, lp = 0;
     for (let i = 0; i < count; i++) {
       const t = i / SFX_SR;
       const p = i / count;
-      const atk = Math.min(1, t / 0.0012);
-      const fBody = (48 + 230 * Math.exp(-t * 60)) * pitch;
+      const atk = Math.min(1, t / 0.0028);
+      const env = atk * Math.exp(-p * 4.2);
+
+      // Round punchy low-end
+      const fBody = (64 + 165 * Math.exp(-t * 52)) * pitch;
       phBody += (2 * Math.PI * fBody) / SFX_SR;
-      const body = Math.tanh(Math.sin(phBody) * 2.25) * 0.66 * atk * Math.exp(-p * 4.7);
+      const body = Math.sin(phBody) * 0.56 * env;
 
+      // Soft low-passed swoosh
       const white = rnd() * 2 - 1;
-      const cutoff = (860 + 2450 * Math.exp(-t * 48)) * pitch;
-      const fSvf = 2 * Math.sin(Math.PI * Math.min(0.44, cutoff / SFX_SR));
-      bpLow += fSvf * bpBand;
-      bpBand += fSvf * (white - bpLow - 0.35 * bpBand);
-      const cleave = bpBand * 0.56 * atk * Math.exp(-p * 5.6);
+      lp += 0.18 * (white - lp);
+      const cleave = lp * 0.20 * atk * Math.exp(-p * 7.2);
 
-      phR1 += (2 * Math.PI * 1180 * pitch) / SFX_SR;
-      phR2 += (2 * Math.PI * 1810 * pitch) / SFX_SR;
-      const ring = (Math.sin(phR1) * 0.23 + Math.sin(phR2) * 0.16) * atk * Math.exp(-t * 34);
+      // Pleasant warm harmonic chime (not piercing)
+      phBell1 += (2 * Math.PI * 587.33 * pitch) / SFX_SR;
+      phBell2 += (2 * Math.PI * 880.0 * pitch) / SFX_SR;
+      const ring = (Math.sin(phBell1) * 0.18 + Math.sin(phBell2) * 0.11) * atk * Math.exp(-t * 28);
 
-      out[i] = Math.tanh((body + cleave + ring) * 1.25) * 0.84;
+      out[i] = Math.tanh((body + cleave + ring) * 0.96) * 0.68;
     }
     return toBuffer(out);
   }
 
   function buildLightningZap() {
-    const count = (SFX_SR * 0.088) | 0;
+    const count = (SFX_SR * 0.090) | 0;
     const out = new Float32Array(count);
     const rnd = seededRand(2049);
-    let ph = 0, bpLow = 0, bpBand = 0;
+    let ph = 0, phHi = 0, lp = 0;
     for (let i = 0; i < count; i++) {
       const t = i / SFX_SR;
       const p = i / count;
-      const env = Math.exp(-p * 4.5);
-      const white = rnd() * 2 - 1;
-      const cutoff = 1800 + 2600 * Math.exp(-t * 35);
-      const fSvf = 2 * Math.sin(Math.PI * Math.min(0.45, cutoff / SFX_SR));
-      bpLow += fSvf * bpBand;
-      bpBand += fSvf * (white - bpLow - 0.25 * bpBand);
+      const atk = Math.min(1, t / 0.0025);
+      const env = atk * Math.exp(-p * 4.4);
 
-      const fBuzz = 160 + 480 * Math.exp(-t * 40);
-      ph += (2 * Math.PI * fBuzz) / SFX_SR;
-      const buzz = Math.tanh(Math.sin(ph) * 2.8) * 0.36;
-      const snap = (i % 140 < 22 ? 1.35 : 0.75) * bpBand * 0.68;
-      out[i] = Math.tanh(buzz + snap) * env * 0.76;
+      const white = rnd() * 2 - 1;
+      lp += 0.20 * (white - lp);
+
+      const fHum = 140 + 260 * Math.exp(-t * 42);
+      ph += (2 * Math.PI * fHum) / SFX_SR;
+      phHi += (2 * Math.PI * (740 + 420 * Math.exp(-t * 55))) / SFX_SR;
+      const tone = Math.sin(ph) * 0.36 + Math.sin(phHi) * 0.16;
+      const spark = lp * 0.30 * Math.exp(-p * 6.0);
+      out[i] = Math.tanh((tone + spark) * 0.95) * env * 0.60;
     }
     return toBuffer(out);
   }
@@ -149,19 +154,19 @@
     const count = (SFX_SR * 0.155) | 0;
     const out = new Float32Array(count);
     const rnd = seededRand(5521);
-    let ph = 0, bpLow = 0, bpBand = 0;
+    let ph = 0, lp = 0;
     for (let i = 0; i < count; i++) {
+      const t = i / SFX_SR;
       const p = i / count;
-      const env = Math.exp(-p * 3.8);
-      const f = 42 + 135 * Math.exp(-p * 8);
+      const atk = Math.min(1, t / 0.004);
+      const env = atk * Math.exp(-p * 3.8);
+      const f = 46 + 110 * Math.exp(-p * 7.5);
       ph += (2 * Math.PI * f) / SFX_SR;
-      const sub = Math.tanh(Math.sin(ph) * 2.4) * 0.72;
+      const sub = Math.sin(ph) * 0.64;
 
       const white = rnd() * 2 - 1;
-      const fSvf = 2 * Math.sin(Math.PI * (340 + 900 * (1 - p)) / SFX_SR);
-      bpLow += fSvf * bpBand;
-      bpBand += fSvf * (white - bpLow - 0.52 * bpBand);
-      out[i] = Math.tanh(sub + bpBand * 0.55) * env * 0.80;
+      lp += 0.10 * (white - lp);
+      out[i] = Math.tanh((sub + lp * 0.34) * 1.05) * env * 0.68;
     }
     return toBuffer(out);
   }
@@ -171,11 +176,13 @@
     const out = new Float32Array(count);
     let ph1 = 0, ph2 = 0;
     for (let i = 0; i < count; i++) {
+      const t = i / SFX_SR;
       const p = i / count;
-      const env = Math.exp(-p * 4.2);
-      ph1 += (2 * Math.PI * (680 - 520 * p)) / SFX_SR;
-      ph2 += (2 * Math.PI * (1420 - 800 * p)) / SFX_SR;
-      out[i] = Math.tanh(Math.sin(ph1) * 2.0 + Math.sin(ph2) * 0.9) * env * 0.78;
+      const atk = Math.min(1, t / 0.003);
+      const env = atk * Math.exp(-p * 4.0);
+      ph1 += (2 * Math.PI * (520 - 340 * p)) / SFX_SR;
+      ph2 += (2 * Math.PI * (980 - 460 * p)) / SFX_SR;
+      out[i] = Math.tanh((Math.sin(ph1) * 0.62 + Math.sin(ph2) * 0.28) * 1.05) * env * 0.66;
     }
     return toBuffer(out);
   }
@@ -432,12 +439,12 @@
         return;
       }
       if (crit) {
-        if (now - lastHitTick < 42) return;
+        if (now - lastHitTick < 54) return;
         lastHitTick = now;
         critCursor = (critCursor + 1) & 1;
         playBuf(buffers.crits[critCursor], 35);
       } else {
-        if (now - lastHitTick < 58) return;
+        if (now - lastHitTick < 68) return;
         lastHitTick = now;
         hitCursor = (hitCursor + 1) & 3;
         playBuf(buffers.bladeHits[hitCursor], 0);

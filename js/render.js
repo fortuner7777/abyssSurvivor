@@ -317,6 +317,8 @@
       else if (wid === 7 && SpriteBank.FxDagger[0]) drawSpriteScaled(g, SpriteBank.FxDagger[0], cx, cy, scale);
       else if (wid === 8 && SpriteBank.FxVial) drawSpriteScaled(g, SpriteBank.FxVial, cx, cy, scale);
       else if (wid === 9 && SpriteBank.FxFlail[0]) drawSpriteScaled(g, SpriteBank.FxFlail[0], cx, cy, scale * 0.88);
+      else if (wid === 10 && SpriteBank.FxArrow[0]) drawSpriteScaled(g, SpriteBank.FxArrow[0], cx, cy, scale * 0.92);
+      else if (wid === 11 && SpriteBank.FxBolt[0]) drawSpriteScaled(g, SpriteBank.FxBolt[0], cx, cy, scale * 0.90);
       else {
         const c = (wid >= 0 && wid < this.weapons.length) ? this.weapons[wid].ThemeColor : Color.FromArgb(245, 206, 98);
         pathPolygon(g, cx, cy, 13 * scale, wid === 2 ? 3 : 6, 0);
@@ -330,8 +332,9 @@
       g.imageSmoothingEnabled = false;
       if (pid === 5 && SpriteBank.ItemPotion) drawSpriteCentered(g, SpriteBank.ItemPotion, cx, cy);
       else if (pid === 8 && SpriteBank.ItemMagnet) drawSpriteCentered(g, SpriteBank.ItemMagnet, cx, cy);
+      else if (pid === 16 && SpriteBank.ItemDiamond) drawSpriteCentered(g, SpriteBank.ItemDiamond, cx, cy);
       else {
-        const tier = (pid === 2 || pid === 3) ? 2 : ((pid === 1 || pid === 7) ? 1 : 0);
+        const tier = (pid === 2 || pid === 3 || pid === 9 || pid === 15 || pid === 18) ? 2 : ((pid === 1 || pid === 7 || pid === 10 || pid === 13 || pid === 17) ? 1 : 0);
         if (SpriteBank.Gems[tier]) drawSpriteScaled(g, SpriteBank.Gems[tier], cx, cy, 1.15);
       }
     },
@@ -415,9 +418,9 @@
     },
 
     DrawPaladinSanctuaryRetro: function (g, sx, sy, rad, evo) {
-      const cFill = evo ? SafeColor(11, 138, 188, 224) : SafeColor(8, 118, 156, 196);
-      const cRim = evo ? SafeColor(42, 162, 210, 236) : SafeColor(30, 138, 174, 212);
-      const cRune = evo ? SafeColor(30, 216, 196, 138) : SafeColor(20, 156, 182, 206);
+      const cFill = evo ? SafeColor(16, 152, 224, 255) : SafeColor(8, 118, 156, 196);
+      const cRim = evo ? SafeColor(72, 214, 248, 255) : SafeColor(30, 138, 174, 212);
+      const cRune = evo ? SafeColor(56, 252, 222, 128) : SafeColor(20, 156, 182, 206);
 
       g.save();
       g.beginPath();
@@ -425,29 +428,44 @@
       g.fillStyle = cFill.rgba();
       g.fill();
 
-      g.lineWidth = 1.0;
+      g.lineWidth = evo ? 2.0 : 1.0;
       g.strokeStyle = cRim.rgba();
-      g.setLineDash([8, 6]);
+      g.setLineDash(evo ? [12, 5] : [8, 6]);
       g.stroke();
 
       g.beginPath();
       g.arc(sx, sy, rad * 0.82, 0, 6.283185);
       g.strokeStyle = cRune.rgba();
-      g.setLineDash([2, 5]);
+      g.setLineDash(evo ? [4, 4] : [2, 5]);
       g.stroke();
 
       g.setLineDash([]);
+      if (evo) {
+        // Evolved Absolute Zero Sanctuary: rotating 12-point frost crystal polygon + inner hex star
+        pathPolygon(g, sx, sy, rad * 0.94, 12, this.sanctuaryAngle * 0.5);
+        g.lineWidth = 1.4;
+        g.strokeStyle = "rgba(204,246,255,0.28)";
+        g.stroke();
+
+        pathPolygon(g, sx, sy, rad * 0.62, 6, -this.sanctuaryAngle * 0.7);
+        g.strokeStyle = "rgba(255,224,132,0.25)";
+        g.stroke();
+      }
       g.beginPath();
-      for (let k = 0; k < 8; k++) {
-        const a = this.sanctuaryAngle * 0.35 + (6.283185 * k) / 8;
-        g.moveTo(sx + Cos(a) * (rad - 7), sy + Sin(a) * (rad - 7));
+      const spokes = evo ? 12 : 8;
+      for (let k = 0; k < spokes; k++) {
+        const a = this.sanctuaryAngle * (evo ? 0.55 : 0.35) + (6.283185 * k) / spokes;
+        g.moveTo(sx + Cos(a) * (rad - (evo ? 14 : 7)), sy + Sin(a) * (rad - (evo ? 14 : 7)));
         g.lineTo(sx + Cos(a) * rad, sy + Sin(a) * rad);
       }
+      g.strokeStyle = cRim.rgba();
       g.stroke();
       g.restore();
     },
 
     DrawSolidObstaclesPass: function (g, camX, camY, backPass) {
+      const rockOffY = [-6, -6, -4, -18, -8];
+      const treeOffY = [-30, -32, -16, -44, -48];
       for (let i = 0; i < this.solidObstacles.length; i++) {
         const ob = this.solidObstacles[i];
         const isBack = (ob.Y <= this.py);
@@ -455,24 +473,31 @@
 
         const sx = ob.X - camX;
         const sy = ob.Y - camY;
-        if (sx < -140 || sx > VW + 140 || sy < -160 || sy > VH + 140) continue;
+        if (sx < -160 || sx > VW + 160 || sy < -180 || sy > VH + 160) continue;
 
-        if (ob.Kind <= 1) {
-          drawSpriteCentered(g, SpriteBank.ObsRocks[ob.Kind & 1], sx, sy - 6);
+        if (ob.Kind <= 4) {
+          const idx = ob.Kind % 5;
+          drawSpriteCentered(g, SpriteBank.ObsRocks[idx], sx, sy + rockOffY[idx]);
         } else {
-          drawSpriteCentered(g, SpriteBank.ObsTrees[(ob.Kind - 2) & 1], sx, sy - 30);
+          const idx = (ob.Kind - 5) % 5;
+          drawSpriteCentered(g, SpriteBank.ObsTrees[idx], sx, sy + treeOffY[idx]);
         }
       }
     },
 
     GetEnemySprite: function (en) {
-      const spd = (en.Kind === EnemyKind.Bat) ? 9 : 5.2;
+      const spd = (en.Kind === EnemyKind.Bat || en.Kind === EnemyKind.Spider) ? 9 : 5.2;
       const f = (((this.elapsedTime + en.AnimOffset) * spd) | 0) & 1;
       if (en.Kind === EnemyKind.Ghoul) return SpriteBank.Ghoul[f];
       if (en.Kind === EnemyKind.Bat) return SpriteBank.Bat[f];
       if (en.Kind === EnemyKind.Skeleton) return SpriteBank.Skel[f];
       if (en.Kind === EnemyKind.Mage) return SpriteBank.Mage[f];
       if (en.Kind === EnemyKind.Bomber) return SpriteBank.Bomber[f];
+      if (en.Kind === EnemyKind.Spider) return SpriteBank.Spider[f];
+      if (en.Kind === EnemyKind.Wraith) return SpriteBank.Wraith[f];
+      if (en.Kind === EnemyKind.Gargoyle) return SpriteBank.Gargoyle[f];
+      if (en.Kind === EnemyKind.Golem) return SpriteBank.Golem[f];
+      if (en.Kind === EnemyKind.Reaper) return SpriteBank.Reaper[f];
       if (en.Kind === EnemyKind.Elite) return SpriteBank.Elite[f];
       if (en.Kind === EnemyKind.Boss5) return SpriteBank.Boss5[f];
       if (en.Kind === EnemyKind.Boss10) return SpriteBank.Boss10[f];
@@ -483,48 +508,48 @@
       // 1. Paladin's Sanctuary (Weapon 5)
       const w5 = this.weapons[5];
       if (w5 && w5.Level > 0) {
-        const evo = w5.Evolved || w5.Level >= 8;
+        const evo = w5.Evolved;
         const rad = (112 + w5.Level * 14 + (w5.Level >= 8 ? 28 : 0) + (w5.Evolved ? 32 : 0)) * this.areaMult;
         this.DrawPaladinSanctuaryRetro(g, this.px - camX, this.py - camY, rad, evo);
       }
 
-      // 2. Ancient Blessing Shrines
+      // 2. Ancient Blessing Shrines (2x size!)
       for (let i = 0; i < this.shrines.length; i++) {
         const sh = this.shrines[i];
         const sx = sh.X - camX;
         const sy = sh.Y - camY;
-        if (sx < -140 || sx > VW + 140 || sy < -140 || sy > VH + 140) {
+        if (sx < -260 || sx > VW + 260 || sy < -260 || sy > VH + 260) {
           this.DrawDirectionalPointer(g, sh.X, sh.Y, Color.FromArgb(118, 228, 186), "성소", SpriteBank.PropShrine);
           continue;
         }
-        const pulseR = sh.Radius + Sin(sh.Pulse) * 4;
-        pathPolygon(g, sx, sy, pulseR, 16, this.elapsedTime * 0.35);
+        const pulseR = sh.Radius + Sin(sh.Pulse) * 6;
+        pathPolygon(g, sx, sy, pulseR, 20, this.elapsedTime * 0.35);
         g.fillStyle = "rgba(92,214,174,0.13)";
         g.fill();
-        g.lineWidth = 2.2;
+        g.lineWidth = 2.6;
         g.strokeStyle = "rgba(124,232,194,0.92)";
         g.stroke();
 
         if (sh.ChargeProgress > 0.01) {
           g.beginPath();
-          g.arc(sx, sy, sh.Radius * 0.92, -Math.PI * 0.5, -Math.PI * 0.5 + 6.283185 * sh.ChargeProgress);
-          g.lineWidth = 5;
+          g.arc(sx, sy, sh.Radius * 0.94, -Math.PI * 0.5, -Math.PI * 0.5 + 6.283185 * sh.ChargeProgress);
+          g.lineWidth = 6;
           g.strokeStyle = "rgb(242,216,114)";
           g.stroke();
         }
-        drawSpriteCentered(g, SpriteBank.PropShrine, sx, sy - 10);
+        drawSpriteScaled(g, SpriteBank.PropShrine, sx, sy - 20, 2.0);
 
         const shLabel = sh.ChargeProgress > 0.01
           ? ("성소 정화 중 " + ((sh.ChargeProgress * 100) | 0) + "%")
           : "축복의 성소 (안에서 3초 대기)";
-        g.font = F_SMALL;
+        g.font = F_SUBHEADER;
         g.textAlign = "center";
         g.textBaseline = "top";
         g.fillStyle = "rgb(156,244,212)";
-        g.fillText(shLabel, sx, sy + 42);
+        g.fillText(shLabel, sx, sy + 76);
       }
 
-      // 3. Hazards & Meteor Craters
+      // 3. Hazards & Meteor Craters & Holy Water Cross Pools
       for (let i = 0; i < this.hazards.length; i++) {
         const hz = this.hazards[i];
         const sx = hz.X - camX;
@@ -533,8 +558,8 @@
 
         if (!hz.Detonated) {
           const ratio = Clamp(1 - (hz.Timer / Math.max(0.01, hz.MaxTimer)), 0.12, 1);
-          const fill = hz.Hostile ? "rgba(214,72,92,0.15)" : "rgba(212,132,68,0.11)";
-          const rim = hz.Hostile ? "rgba(228,96,114,0.68)" : "rgba(226,168,92,0.56)";
+          const fill = hz.Hostile ? "rgba(214,72,92,0.15)" : (hz.Evolved ? "rgba(255,212,86,0.14)" : "rgba(212,132,68,0.11)");
+          const rim = hz.Hostile ? "rgba(228,96,114,0.68)" : (hz.Evolved ? "rgba(255,222,110,0.72)" : "rgba(226,168,92,0.56)");
           pathPolygon(g, sx, sy, hz.Radius, 12, 0);
           g.fillStyle = fill;
           g.fill();
@@ -548,17 +573,43 @@
             const prog = Clamp(1 - (hz.Timer / Math.max(0.01, hz.MaxTimer)), 0, 1);
             const vx = (hz.StartX + (hz.X - hz.StartX) * prog) - camX;
             const vy = (hz.StartY + (hz.Y - hz.StartY) * prog) - Sin(prog * Math.PI) * 145 - camY;
-            drawSpriteScaled(g, SpriteBank.FxVial, vx, vy, 1.0);
+            const vialBmp = (hz.Evolved && SpriteBank.FxVialEvo) ? SpriteBank.FxVialEvo : SpriteBank.FxVial;
+            drawSpriteScaled(g, vialBmp, vx, vy, hz.Evolved ? 1.25 : 1.0);
           } else if (!hz.Hostile && hz.Style === 0 && SpriteBank.FxMeteor) {
             const fall = Math.max(0, hz.Timer / Math.max(0.01, hz.MaxTimer));
-            drawSpriteScaled(g, SpriteBank.FxMeteor, sx + fall * 200, sy - fall * 430, Clamp(hz.Radius / 64, 0.9, 1.8));
+            const metBmp = (hz.Evolved && SpriteBank.FxMeteorEvo) ? SpriteBank.FxMeteorEvo : SpriteBank.FxMeteor;
+            drawSpriteScaled(g, metBmp, sx + fall * 200, sy - fall * 430, Clamp(hz.Radius / 64, 0.9, 1.9));
           }
         } else if (hz.Style === 1 && SpriteBank.FxHolyPool) {
-          const sc = (hz.Radius * 2) / Math.max(1, SpriteBank.FxHolyPool.width);
-          drawSpriteScaled(g, SpriteBank.FxHolyPool, sx, sy, sc);
+          const poolBmp = (hz.Evolved && SpriteBank.FxHolyPoolEvo) ? SpriteBank.FxHolyPoolEvo : SpriteBank.FxHolyPool;
+          const sc = (hz.Radius * 2) / Math.max(1, poolBmp.width);
+          drawSpriteScaled(g, poolBmp, sx, sy, sc);
+          if (hz.Evolved) {
+            // Radiant golden cross outline & halo for evolved Holy Water
+            const armL = hz.Radius * 0.86;
+            const armW = hz.Radius * 0.24;
+            g.save();
+            g.strokeStyle = "rgba(255,228,118,0.68)";
+            g.lineWidth = 2.4;
+            g.strokeRect(sx - armW * 0.5, sy - armL, armW, armL * 2);
+            g.strokeRect(sx - armL, sy - armW * 0.5, armL * 2, armW);
+            pathPolygon(g, sx, sy, hz.Radius * 0.96, 8, this.elapsedTime * 1.1);
+            g.lineWidth = 1.6;
+            g.strokeStyle = "rgba(255,214,96,0.42)";
+            g.stroke();
+            g.restore();
+          }
         } else if (SpriteBank.FxCrater) {
-          const sc = (hz.Radius * 2) / Math.max(1, SpriteBank.FxCrater.width);
-          drawSpriteScaled(g, SpriteBank.FxCrater, sx, sy, sc);
+          const crBmp = (hz.Evolved && SpriteBank.FxCraterEvo) ? SpriteBank.FxCraterEvo : SpriteBank.FxCrater;
+          const sc = (hz.Radius * 2) / Math.max(1, crBmp.width);
+          drawSpriteScaled(g, crBmp, sx, sy, sc);
+          if (hz.Evolved) {
+            const pulse = hz.Radius * (0.92 + 0.08 * Sin(this.elapsedTime * 8));
+            pathPolygon(g, sx, sy, pulse, 16, this.elapsedTime * 0.8);
+            g.lineWidth = 2.5;
+            g.strokeStyle = "rgba(255,214,88,0.62)";
+            g.stroke();
+          }
         }
       }
 
@@ -648,7 +699,7 @@
         if (en.Dead) continue;
         const sx = en.X - camX;
         const sy = en.Y - camY;
-        if (sx < -140 || sx > VW + 140 || sy < -140 || sy > VH + 140) {
+        if (sx < -160 || sx > VW + 160 || sy < -160 || sy > VH + 160) {
           if (en.IsBoss) this.DrawDirectionalPointer(g, en.X, en.Y, Color.FromArgb(238, 86, 98), "BOSS", null);
           continue;
         }
@@ -693,14 +744,18 @@
         if (sp) {
           const flash = en.HitFlash > 0 || (en.Kind === EnemyKind.Bomber && en.TelegraphTimer > 0 && (((en.TelegraphTimer * 20) | 0) % 2 === 0));
           const bmp = flash ? (en.FacingRight ? sp.FlashRight : sp.FlashLeft) : (en.FacingRight ? sp.Right : sp.Left);
-          drawSpriteCentered(g, bmp, sx, sy - 4);
+          if (en.Kind === EnemyKind.Elite) {
+            drawSpriteScaled(g, bmp, sx, sy - 8, 1.35);
+          } else {
+            drawSpriteCentered(g, bmp, sx, sy - 4);
+          }
         }
 
-        if (en.IsElite && en.Hp < en.MaxHp) {
-          const bw = 46, pct = Clamp(en.Hp / en.MaxHp, 0, 1);
+        if ((en.IsElite || en.Kind === EnemyKind.Golem || en.Kind === EnemyKind.Reaper) && en.Hp < en.MaxHp) {
+          const bw = en.IsElite ? 54 : 46, pct = Clamp(en.Hp / en.MaxHp, 0, 1);
           g.fillStyle = "rgba(18,20,26,0.76)";
           g.fillRect(sx - bw * 0.5, sy - en.Radius - 18, bw, 5);
-          g.fillStyle = "rgb(218,186,94)";
+          g.fillStyle = en.IsElite ? "rgb(218,186,94)" : "rgb(232,126,74)";
           g.fillRect(sx - bw * 0.5, sy - en.Radius - 18, bw * pct, 5);
         }
       }
@@ -714,66 +769,163 @@
       // 9. Orbiting Rune Swords (Weapon 1)
       const w1 = this.weapons[1];
       if (w1 && w1.Level > 0) {
-        const evo = w1.Evolved || w1.Level >= 8;
+        const evo = w1.Evolved;
+        const awk = w1.Level >= 8;
         const cappedBonus = Math.min(MAX_BONUS_PROJECTILES, this.bonusProjectiles);
         const bladeCount = Math.min(8, 2 + (((w1.Level * 2) / 3) | 0) + cappedBonus);
         const orbitR = (94 + w1.Level * 7) * this.areaMult;
-        const scale = Clamp((0.92 + w1.Level * 0.04 + (w1.Evolved ? 0.16 : 0)) * this.areaMult, 0.85, 1.65);
+        const scale = Clamp((0.92 + w1.Level * 0.04 + (evo ? 0.24 : 0)) * this.areaMult, 0.85, 1.75);
         const psx = this.px - camX, psy = this.py - camY;
 
-        if (evo) {
+        if (awk || evo) {
           pathPolygon(g, psx, psy, orbitR * 1.44, 16, -this.bladeOrbitAngle * 0.9);
-          g.lineWidth = w1.Evolved ? 3 : 2;
-          g.strokeStyle = "rgba(218,102,128,0.54)";
+          g.lineWidth = evo ? 3.5 : 2;
+          g.strokeStyle = evo ? "rgba(255,96,122,0.72)" : "rgba(218,102,128,0.48)";
           g.stroke();
+          if (evo) {
+            pathPolygon(g, psx, psy, orbitR * 1.36, 16, this.bladeOrbitAngle * 0.6);
+            g.lineWidth = 1.6;
+            g.strokeStyle = "rgba(255,214,96,0.55)";
+            g.stroke();
+          }
         }
 
-        g.fillStyle = "rgba(138,204,182,0.38)";
+        g.fillStyle = evo ? "rgba(255,108,128,0.52)" : "rgba(138,204,182,0.38)";
         for (let b = 0; b < bladeCount; b++) {
           const a = this.bladeOrbitAngle + (6.283185 * b) / bladeCount;
-          for (let t = 1; t <= 3; t++) {
+          for (let t = 1; t <= (evo ? 4 : 3); t++) {
             const ta = a - t * 0.13;
             const tx = Snap2(psx + Cos(ta) * orbitR);
             const ty = Snap2(psy + Sin(ta) * orbitR);
-            const ds = 6 - t * 1.5;
+            const ds = (evo ? 7.5 : 6) - t * 1.4;
             g.fillRect(tx - ds * 0.5, ty - ds * 0.5, ds, ds);
           }
           const dir16 = AngleToDir16(a + 1.5708, 1.5708);
-          drawSpriteScaled(g, SpriteBank.FxSword[dir16], psx + Cos(a) * orbitR, psy + Sin(a) * orbitR, scale);
+          const swordBmp = (evo && SpriteBank.FxSwordEvo[dir16]) ? SpriteBank.FxSwordEvo[dir16] : SpriteBank.FxSword[dir16];
+          drawSpriteScaled(g, swordBmp, psx + Cos(a) * orbitR, psy + Sin(a) * orbitR, scale);
         }
       }
 
-      // 10. Projectiles
+      // 10. Projectiles (Evolved vs Base visually differentiated!)
       for (let i = 0; i < this.projectiles.length; i++) {
         const p = this.projectiles[i];
         const sx = p.X - camX, sy = p.Y - camY;
         if (sx < -80 || sx > VW + 80 || sy < -80 || sy > VH + 80) continue;
 
         if (!p.FromEnemy && p.Style === 0) {
-          drawSpriteScaled(g, SpriteBank.FxSlash[AngleToDir16(p.Angle, 0)], sx, sy, Clamp(p.Radius / 17, 0.85, 1.85));
+          const d16 = AngleToDir16(p.Angle, 0);
+          const sc = Clamp(p.Radius / 17, 0.85, 1.95);
+          if (p.Evolved) {
+            g.beginPath();
+            g.arc(sx, sy, p.Radius * 1.15, p.Angle - 0.9, p.Angle + 0.9);
+            g.lineWidth = 4;
+            g.strokeStyle = "rgba(255,214,76,0.65)";
+            g.stroke();
+          }
+          const bmp = (p.Evolved && SpriteBank.FxSlashEvo[d16]) ? SpriteBank.FxSlashEvo[d16] : SpriteBank.FxSlash[d16];
+          drawSpriteScaled(g, bmp, sx, sy, sc);
         } else if (!p.FromEnemy && p.Style === 1) {
-          drawSpriteScaled(g, SpriteBank.FxScythe[((p.SpinAngle * 2.5) | 0) & 7], sx, sy, Clamp(p.Radius / 24, 0.9, 1.9));
+          const f8 = ((p.SpinAngle * 2.5) | 0) & 7;
+          const sc = Clamp(p.Radius / 24, 0.9, 1.95);
+          if (p.Evolved) {
+            pathPolygon(g, sx, sy, p.Radius * 1.08, 8, p.SpinAngle);
+            g.lineWidth = 2.4;
+            g.strokeStyle = "rgba(255,76,128,0.62)";
+            g.stroke();
+          }
+          const bmp = (p.Evolved && SpriteBank.FxScytheEvo[f8]) ? SpriteBank.FxScytheEvo[f8] : SpriteBank.FxScythe[f8];
+          drawSpriteScaled(g, bmp, sx, sy, sc);
         } else if (!p.FromEnemy && p.Style === 3) {
-          const sc = p.IsFrostShard ? 0.58 : Clamp(p.Radius / 15, 0.85, 1.65);
-          drawSpriteScaled(g, SpriteBank.FxLance[AngleToDir16(p.Angle, 0)], sx, sy, sc);
+          const d16 = AngleToDir16(p.Angle, 0);
+          const sc = p.IsFrostShard ? 0.58 : Clamp(p.Radius / 15, 0.85, 1.75);
+          if (p.Evolved && !p.IsFrostShard) {
+            g.beginPath();
+            g.moveTo(sx - Cos(p.Angle) * 28, sy - Sin(p.Angle) * 28);
+            g.lineTo(sx + Cos(p.Angle) * 14, sy + Sin(p.Angle) * 14);
+            g.lineWidth = 5;
+            g.strokeStyle = "rgba(188,244,255,0.52)";
+            g.stroke();
+          }
+          const bmp = (p.Evolved && SpriteBank.FxLanceEvo[d16]) ? SpriteBank.FxLanceEvo[d16] : SpriteBank.FxLance[d16];
+          drawSpriteScaled(g, bmp, sx, sy, sc);
         } else if (!p.FromEnemy && p.Style === 4) {
-          drawSpriteScaled(g, SpriteBank.FxDagger[AngleToDir16(p.Angle, 0)], sx, sy, Clamp(p.Radius / 11, 0.85, 1.5));
+          const d16 = AngleToDir16(p.Angle, 0);
+          const sc = Clamp(p.Radius / 11, 0.85, 1.55);
+          if (p.Evolved) {
+            g.beginPath();
+            g.moveTo(sx - Cos(p.Angle) * 22, sy - Sin(p.Angle) * 22);
+            g.lineTo(sx, sy);
+            g.lineWidth = 3;
+            g.strokeStyle = "rgba(255,196,74,0.62)";
+            g.stroke();
+          }
+          const bmp = (p.Evolved && SpriteBank.FxDaggerEvo[d16]) ? SpriteBank.FxDaggerEvo[d16] : SpriteBank.FxDagger[d16];
+          drawSpriteScaled(g, bmp, sx, sy, sc);
         } else if (!p.FromEnemy && p.Style === 5) {
-          drawSpriteScaled(g, SpriteBank.FxFlail[((p.SpinAngle * 2.5) | 0) & 7], sx, sy, Clamp(p.Radius / 23, 0.95, 1.85));
+          const f8 = ((p.SpinAngle * 2.5) | 0) & 7;
+          const sc = Clamp(p.Radius / 23, 0.95, 1.95);
+          if (p.Evolved) {
+            pathPolygon(g, sx, sy, p.Radius * 1.12, 10, -p.SpinAngle);
+            g.lineWidth = 2.8;
+            g.strokeStyle = "rgba(255,208,74,0.68)";
+            g.stroke();
+          }
+          const bmp = (p.Evolved && SpriteBank.FxFlailEvo[f8]) ? SpriteBank.FxFlailEvo[f8] : SpriteBank.FxFlail[f8];
+          drawSpriteScaled(g, bmp, sx, sy, sc);
+        } else if (!p.FromEnemy && p.Style === 6) {
+          const d16 = AngleToDir16(p.Angle, 0);
+          const sc = Clamp(p.Radius / 11, 0.9, 1.55);
+          if (p.Evolved) {
+            g.beginPath();
+            g.moveTo(sx - Cos(p.Angle) * 32, sy - Sin(p.Angle) * 32);
+            g.lineTo(sx + Cos(p.Angle) * 10, sy + Sin(p.Angle) * 10);
+            g.lineWidth = 4;
+            g.strokeStyle = "rgba(255,224,96,0.68)";
+            g.stroke();
+          }
+          const bmp = (p.Evolved && SpriteBank.FxArrowEvo[d16]) ? SpriteBank.FxArrowEvo[d16] : SpriteBank.FxArrow[d16];
+          drawSpriteScaled(g, bmp, sx, sy, sc);
+        } else if (!p.FromEnemy && p.Style === 7) {
+          const d16 = AngleToDir16(p.Angle, 0);
+          const sc = Clamp(p.Radius / 13, 0.95, 1.65);
+          if (p.Evolved) {
+            g.beginPath();
+            g.moveTo(sx - Cos(p.Angle) * 34, sy - Sin(p.Angle) * 34);
+            g.lineTo(sx + Cos(p.Angle) * 12, sy + Sin(p.Angle) * 12);
+            g.lineWidth = 5.5;
+            g.strokeStyle = "rgba(255,102,68,0.65)";
+            g.stroke();
+          }
+          const bmp = (p.Evolved && SpriteBank.FxBoltEvo[d16]) ? SpriteBank.FxBoltEvo[d16] : SpriteBank.FxBolt[d16];
+          drawSpriteScaled(g, bmp, sx, sy, sc);
         } else {
+          // Enemy danger projectile: unmistakable crimson/fiery orb with dark warning rim
           const r = Snap2(p.Radius);
-          g.fillStyle = SafeColor(185, p.MainColor.r, p.MainColor.g, p.MainColor.b).rgba();
-          g.fillRect(sx - r, sy - r * 0.6, r * 2, r * 1.2);
-          g.fillRect(sx - r * 0.6, sy - r, r * 1.2, r * 2);
-          g.fillStyle = "rgb(245,232,240)";
-          g.fillRect(sx - r * 0.4, sy - r * 0.4, r * 0.8, r * 0.8);
+          g.beginPath();
+          g.arc(sx, sy, r + 3, 0, 6.283185);
+          g.fillStyle = "rgba(32,6,10,0.82)";
+          g.fill();
+          g.lineWidth = 2;
+          g.strokeStyle = SafeColor(235, p.MainColor.r, p.MainColor.g, p.MainColor.b).rgba();
+          g.stroke();
+
+          g.beginPath();
+          g.arc(sx, sy, r, 0, 6.283185);
+          g.fillStyle = SafeColor(230, p.MainColor.r, p.MainColor.g, p.MainColor.b).rgba();
+          g.fill();
+
+          g.beginPath();
+          g.arc(sx, sy, r * 0.45, 0, 6.283185);
+          g.fillStyle = "rgb(255,244,210)";
+          g.fill();
         }
       }
 
-      // 11. Lightning Bolts
+      // 11. Lightning Bolts (Evolved = Thicker & Golden!)
       for (let i = 0; i < this.arcs.length; i++) {
         const arc = this.arcs[i];
-        const alpha = ClampInt(((arc.Life / arc.MaxLife) * 220) | 0, 0, 220);
+        const alpha = ClampInt(((arc.Life / arc.MaxLife) * 235) | 0, 0, 235);
+        const evo = !!arc.Evolved;
 
         if (arc.HasSkyBolt) {
           const tx = Snap2(arc.SkyStrikeTarget.X - camX);
@@ -784,12 +936,30 @@
           g.beginPath();
           g.moveTo(bolt[0][0], bolt[0][1]);
           for (let k = 1; k < bolt.length; k++) g.lineTo(bolt[k][0], bolt[k][1]);
-          g.lineWidth = 7;
-          g.strokeStyle = SafeColor(alpha / 2, arc.ArcColor.r, arc.ArcColor.g, arc.ArcColor.b).rgba();
-          g.stroke();
-          g.lineWidth = 2.2;
-          g.strokeStyle = SafeColor(alpha, 248, 244, 220).rgba();
-          g.stroke();
+          if (evo) {
+            g.lineWidth = 18;
+            g.strokeStyle = SafeColor((alpha * 0.42) | 0, 255, 194, 36).rgba();
+            g.stroke();
+            g.lineWidth = 9.5;
+            g.strokeStyle = SafeColor((alpha * 0.85) | 0, 255, 218, 72).rgba();
+            g.stroke();
+            g.lineWidth = 3.8;
+            g.strokeStyle = SafeColor(alpha, 255, 252, 220).rgba();
+            g.stroke();
+
+            // Golden impact glow circle
+            g.beginPath();
+            g.arc(tx, ty, 24, 0, 6.283185);
+            g.fillStyle = SafeColor((alpha * 0.55) | 0, 255, 214, 72).rgba();
+            g.fill();
+          } else {
+            g.lineWidth = 7;
+            g.strokeStyle = SafeColor(alpha / 2, arc.ArcColor.r, arc.ArcColor.g, arc.ArcColor.b).rgba();
+            g.stroke();
+            g.lineWidth = 2.2;
+            g.strokeStyle = SafeColor(alpha, 248, 244, 220).rgba();
+            g.stroke();
+          }
         }
 
         if (arc.Points.length >= 2) {
@@ -798,12 +968,24 @@
           for (let k = 1; k < arc.Points.length; k++) {
             g.lineTo(Snap2(arc.Points[k].X - camX), Snap2(arc.Points[k].Y - camY));
           }
-          g.lineWidth = 4.5;
-          g.strokeStyle = SafeColor(alpha / 2, arc.ArcColor.r, arc.ArcColor.g, arc.ArcColor.b).rgba();
-          g.stroke();
-          g.lineWidth = 2;
-          g.strokeStyle = SafeColor(alpha, 248, 244, 224).rgba();
-          g.stroke();
+          if (evo) {
+            g.lineWidth = 11;
+            g.strokeStyle = SafeColor((alpha * 0.45) | 0, 255, 198, 42).rgba();
+            g.stroke();
+            g.lineWidth = 5.5;
+            g.strokeStyle = SafeColor((alpha * 0.90) | 0, 255, 220, 78).rgba();
+            g.stroke();
+            g.lineWidth = 2.6;
+            g.strokeStyle = SafeColor(alpha, 255, 252, 228).rgba();
+            g.stroke();
+          } else {
+            g.lineWidth = 4.5;
+            g.strokeStyle = SafeColor(alpha / 2, arc.ArcColor.r, arc.ArcColor.g, arc.ArcColor.b).rgba();
+            g.stroke();
+            g.lineWidth = 2;
+            g.strokeStyle = SafeColor(alpha, 248, 244, 224).rgba();
+            g.stroke();
+          }
         }
       }
 
@@ -1043,7 +1225,7 @@
       // Top-Left Wallet & Chronicle Plaque
       drawOrnamentalPanel(g, 28, 22, 398, 64, Color.FromArgb(236, 26, 22, 30), Color.FromArgb(236, 14, 12, 18), Color.FromArgb(172, 134, 72), 1.8);
       if (SpriteBank.ItemDiamond) drawSpriteCentered(g, SpriteBank.ItemDiamond, 58, 54);
-      drawText(g, "보유 하늘색 다이아 :  " + SaveSystem.Diamonds + "개", F_GOTHIC_SMALL, Color.FromArgb(162, 224, 252), 84, 30);
+      drawText(g, "보유 수정 :  " + SaveSystem.Diamonds + "개", F_GOTHIC_SMALL, Color.FromArgb(162, 224, 252), 84, 30);
       drawText(g, "최고 생존 " + FormatTime(SaveSystem.BestSurvivalSec) + "  ·  누적 토벌 " + SaveSystem.TotalKills + "체", F_SMALL, Color.FromArgb(182, 174, 162), 84, 56);
 
       // Top-Right Edition & Audio Status
@@ -1117,10 +1299,10 @@
       }
 
       drawOrnamentalPanel(g, VW * 0.5 - 540, 790, 1080, 52, Color.FromArgb(215, 20, 17, 24), Color.FromArgb(215, 12, 11, 16), Color.FromArgb(108, 88, 64), 1.3);
-      drawCenteredText(g, "WASD 이동  ·  Space/우클릭 대시(JUST DODGE 반격)  ·  [G] 무기 조합 도감  ·  배경 오브젝트 파괴 → 하늘색 다이아 영구 누적", F_SMALL, Color.FromArgb(192, 184, 170), 808);
+      drawCenteredText(g, "WASD 이동  ·  Space/우클릭 대시(JUST DODGE 반격)  ·  [G] 무기 조합 도감  ·  배경 오브젝트 파괴 → 수정 영구 누적", F_SMALL, Color.FromArgb(192, 184, 170), 808);
     },
 
-    // ==================== 2-PAGE WEAPON EVOLUTION CODEX ====================
+    // ==================== 2-PAGE WEAPON EVOLUTION CODEX (12 WEAPONS) ====================
     DrawCodexScreen: function (g) {
       this.DrawArenaFloor(g, -VW * 0.5, -VH * 0.5);
       g.fillStyle = "rgba(10,9,15,0.82)";
@@ -1130,7 +1312,7 @@
       drawGothicVignette(g, 185);
 
       drawMetallicSerifText(g, "고대 무기 진화 도감", F_GOTHIC_TITLE, Color.FromArgb(250, 228, 168), Color.FromArgb(198, 138, 66), VW * 0.5, 34);
-      drawCenteredText(g, "GRIMOIRE OF ULTIMATE WEAPON EVOLUTIONS  (무기 Lv.8 + 대응 패시브 1회 이상 획득 시 자동 진화)", F_SMALL, Color.FromArgb(196, 182, 156), 88);
+      drawCenteredText(g, "GRIMOIRE OF ULTIMATE WEAPON EVOLUTIONS  (12종 무기 Lv.8 + 대응 보조 카드 1회 이상 획득 시 자동 진화)", F_SMALL, Color.FromArgb(196, 182, 156), 88);
       drawGothicDivider(g, VW * 0.5, 122, 440, Color.FromArgb(204, 162, 82), Color.FromArgb(172, 38, 48));
 
       this.DrawCodexGrid(g, 148, false);
@@ -1174,7 +1356,7 @@
         drawText(g, "조합식 #" + (i + 1), F_GOTHIC_SMALL, Color.FromArgb(228, 208, 162), x + 18, y + 16);
 
         let statusTag, stCol;
-        if (!inRun) { statusTag = "Lv.8 + 패시브 조합"; stCol = Color.FromArgb(196, 186, 164); }
+        if (!inRun) { statusTag = "Lv.8 + 보조 카드 조합"; stCol = Color.FromArgb(196, 186, 164); }
         else if (evo) { statusTag = "★ 궁극 진화 완료!"; stCol = Color.FromArgb(250, 218, 108); }
         else if (hasW && hasSyn) { statusTag = "시너지 완료 · 진화까지 " + Math.max(0, 8 - ws.Level) + "Lv"; stCol = Color.FromArgb(144, 228, 186); }
         else if (hasW || hasSyn) { statusTag = "조합 진행 중"; stCol = Color.FromArgb(148, 208, 242); }
@@ -1224,39 +1406,13 @@
         drawWrappedText(g, ws.EvolvedEffectDesc, F_BODY, Color.FromArgb(226, 218, 198), dx + 12, dy + 12, dw - 24, dh - 18);
       }
 
-      if (this.codexPage === 1) {
-        const x4 = startX + 1 * (cw + gapX);
-        const y4 = topY + 1 * (ch + gapY);
-        const w4 = cw * 2 + gapX;
-        drawOrnamentalPanel(g, x4, y4, w4, ch, Color.FromArgb(242, 42, 24, 38), Color.FromArgb(242, 16, 13, 22), Color.FromArgb(255, 198, 238), 2.0);
-        drawText(g, "★  금단의 무기고 규칙 & 정밀 성장 밸런스  (10종 무장 시스템)", F_GOTHIC_SUB, Color.FromArgb(255, 206, 242), x4 + 24, y4 + 20);
-        g.lineWidth = 1.2; g.strokeStyle = "rgb(148,96,132)";
-        g.beginPath(); g.moveTo(x4 + 22, y4 + 54); g.lineTo(x4 + w4 - 22, y4 + 54); g.stroke();
-
-        const rules = [
-          "• 최대 무기 슬롯 제한: 한 판당 기본 최대 [4개]의 무기만 장착할 수 있습니다. (10종 중 전략적 선택!)",
-          "• 초희귀 5번째 슬롯 해방: 무기 3개 이상 보유 시 극히 낮은 확률로 [금단의 무기고 해방] 신화 카드가 단 1회 등장합니다!",
-          "  └ 이 카드를 획득하면 해당 판 동안 최대 [5개]의 무기를 장착하여 압도적인 궁극 조합을 완성할 수 있습니다.",
-          "• 정밀 0.1% 스탯 밸런스: 일반 등급 패시브는 0.5~0.9% 단위로 섬세하게 성장하며, 전설 등급과 무기 궁극 진화가 핵심입니다.",
-          "• 현재 상태: " + (inRun
-            ? ("장착 무장 " + this.CountOwnedWeapons() + " / " + this.maxWeaponSlots + "칸  |  5슬롯 해방: " + (this.extraWeaponSlotGranted ? "완료 ★" : (this.extraWeaponSlotOffered ? "등장 완료" : "미발견")))
-            : "전투 출정 시 10종의 무장 중 최대 4~5종을 조합해 생존하세요!")
-        ];
-        let ry = y4 + 72;
-        for (let r = 0; r < rules.length; r++) {
-          const rc = r === 1 ? Color.FromArgb(255, 208, 244) : (r === 4 ? Color.FromArgb(242, 212, 126) : Color.FromArgb(218, 212, 204));
-          drawText(g, rules[r], F_BODY, rc, x4 + 24, ry);
-          ry += 35;
-        }
-      }
-
       const tipY = topY + ch * 2 + gapY + 18;
       drawOrnamentalPanel(g, startX, tipY, totalW, 50, Color.FromArgb(228, 26, 20, 26), Color.FromArgb(228, 15, 13, 18), Color.FromArgb(158, 122, 68), 1.4);
-      drawCenteredText(g, "❖ 도감 페이지 (" + (this.codexPage + 1) + " / 2)   ·   [← / →] 키 또는 하단 버튼으로 10종 무기 조합식을 모두 확인하세요!", F_SMALL, Color.FromArgb(232, 212, 156), tipY + 17);
+      drawCenteredText(g, "❖ 도감 페이지 (" + (this.codexPage + 1) + " / 2)   ·   [← / →] 키 또는 하단 버튼으로 12종 무기 조합식을 모두 확인하세요! (기본 4슬롯 · 초희귀 5슬롯 해방)", F_SMALL, Color.FromArgb(232, 212, 156), tipY + 17);
     },
 
     DrawCodexPageButtons: function (g) {
-      const labels = ["◀  1페이지 (무기 1~6)", "2페이지 (무기 7~10)  ▶"];
+      const labels = ["◀  1페이지 (무기 1~6)", "2페이지 (무기 7~12)  ▶"];
       for (let d = 0; d < 2; d++) {
         const rc = this.GetCodexPageBtnRect(d);
         const active = (this.codexPage === d);
@@ -1281,7 +1437,7 @@
 
       drawOrnamentalPanel(g, VW - 430, 44, 322, 52, Color.FromArgb(240, 22, 34, 52), Color.FromArgb(240, 14, 22, 34), Color.FromArgb(124, 212, 248), 2);
       if (SpriteBank.ItemDiamond) drawSpriteCentered(g, SpriteBank.ItemDiamond, VW - 396, 70);
-      drawText(g, "보유 다이아:  " + SaveSystem.Diamonds + " 개", F_SUBHEADER, Color.FromArgb(174, 234, 255), VW - 368, 59);
+      drawText(g, "보유 수정:  " + SaveSystem.Diamonds + " 개", F_SUBHEADER, Color.FromArgb(174, 234, 255), VW - 368, 59);
 
       const sumTxt = "현재 영구 강화 합계  |  체력 +" + (SaveSystem.Levels[0] * 10)
         + "   공격력 +" + (SaveSystem.Levels[1] * 2.5).toFixed(1) + "%"
@@ -1352,7 +1508,7 @@
         g.fill();
         g.lineWidth = 1.4; g.strokeStyle = border.rgba(); g.stroke();
 
-        const costStr = isMax ? "★ MAX 강화 완료 ★" : ("◆ 하늘색 다이아 " + cost + "개  강화");
+        const costStr = isMax ? "★ MAX 강화 완료 ★" : ("◆ 수정 " + cost + "개  강화");
         const cCol = isMax ? Color.FromArgb(244, 210, 112) : (canAfford ? Color.FromArgb(192, 240, 255) : Color.FromArgb(132, 136, 150));
         drawTextCenteredInRect(g, costStr, F_SMALL, cCol, bx, by, bw, bh);
       }
@@ -1521,7 +1677,7 @@
       g.strokeRect(hpx, hpy, hpw, hph);
       drawTextCenteredInRect(g, "HP  " + Math.ceil(this.hp) + " / " + (this.maxHp | 0), F_SMALL, "#fff", hpx, hpy, hpw, hph);
 
-      drawText(g, "◆ 다이아: " + SaveSystem.Diamonds + " (+" + this.runDiamonds + ")   |   부활권: " + this.reviveTokens, F_SMALL, Color.FromArgb(158, 224, 252), rx + 14, 71);
+      drawText(g, "◆ 수정: " + SaveSystem.Diamonds + " (+" + this.runDiamonds + ")   |   부활권: " + this.reviveTokens, F_SMALL, Color.FromArgb(158, 224, 252), rx + 14, 71);
       drawText(g, "토벌: " + this.kills + "  |  리롤:" + this.rerolls + " 제외:" + this.banishes + " 잠금:" + this.locks, F_SMALL, Color.FromArgb(218, 208, 192), rx + 14, 94);
       drawText(g, "[Space] 대시  [G] 조합도감  [F9] +1분  [ESC] 메뉴", F_TINY, Color.FromArgb(158, 152, 146), rx + 14, 118);
 
@@ -1744,6 +1900,7 @@
         const tier = ClampInt(c.Rarity, 0, 2);
         if (c.TargetId === 5 && SpriteBank.ItemPotion) drawSpriteCentered(g, SpriteBank.ItemPotion, cx, cy);
         else if (c.TargetId === 8 && SpriteBank.ItemMagnet) drawSpriteCentered(g, SpriteBank.ItemMagnet, cx, cy);
+        else if (c.TargetId === 16 && SpriteBank.ItemDiamond) drawSpriteCentered(g, SpriteBank.ItemDiamond, cx, cy);
         else if (SpriteBank.Gems[tier]) drawSpriteScaled(g, SpriteBank.Gems[tier], cx, cy, 1.2);
       }
     },
@@ -1826,7 +1983,7 @@
 
       drawText(g, cls.Name + "  (" + cls.EngTitle + ")", F_GOTHIC_HEADER, Color.FromArgb(248, 224, 158), lx + 120, ly + 20);
       drawText(g, "LV." + this.level + "   ·   생존 " + FormatTime(this.elapsedTime) + "   ·   토벌 " + this.kills + "체", F_BODY_BOLD, Color.FromArgb(196, 188, 174), lx + 122, ly + 56);
-      drawText(g, "◆ 보유 다이아: " + SaveSystem.Diamonds + "개 (이번 판 +" + this.runDiamonds + "개)   |   유물 " + this.ownedRelics.length + "개", F_SMALL, Color.FromArgb(154, 222, 250), lx + 122, ly + 82);
+      drawText(g, "◆ 보유 수정: " + SaveSystem.Diamonds + "개 (이번 판 +" + this.runDiamonds + "개)   |   유물 " + this.ownedRelics.length + "개", F_SMALL, Color.FromArgb(154, 222, 250), lx + 122, ly + 82);
 
       drawGothicDivider(g, lx + lw * 0.5, ly + 116, lw * 0.44, Color.FromArgb(158, 124, 68), Color.FromArgb(156, 36, 46));
 
@@ -1857,7 +2014,7 @@
       const barY = ly + lh - 84;
       drawOrnamentalPanel(g, lx + 20, barY, lw - 40, 64, Color.FromArgb(215, 34, 22, 28), Color.FromArgb(215, 18, 14, 20), Color.FromArgb(136, 108, 68), 1.3);
       drawTextCenteredInRect(g, "카드 선택지: " + this.cardChoiceCount + "장   |   1회 부활권: " + this.reviveTokens + "개   |   리롤: " + this.rerolls + "   |   제외: " + this.banishes + "   |   잠금: " + this.locks, F_SMALL, Color.FromArgb(236, 214, 152), lx + 20, barY + 8, lw - 40, 22);
-      drawTextCenteredInRect(g, "진화 완료 무기: " + this.CountEvolvedWeapons() + " / 10종   ·   [G] 키로 무기 진화 도감에서 조합식을 확인하세요", F_TINY, Color.FromArgb(164, 212, 238), lx + 20, barY + 34, lw - 40, 20);
+      drawTextCenteredInRect(g, "진화 완료 무기: " + this.CountEvolvedWeapons() + " / 12종   ·   [G] 키로 무기 진화 도감에서 조합식을 확인하세요", F_TINY, Color.FromArgb(164, 212, 238), lx + 20, barY + 34, lw - 40, 20);
 
       this.DrawDpsReportPanel(g, 816, 186, 670, 382);
 
@@ -1882,7 +2039,7 @@
       drawMetallicSerifText(g, "심 연  정 복  완 료", F_GOTHIC_TITLE, Color.FromArgb(252, 232, 162), Color.FromArgb(204, 142, 58), VW * 0.5, 58);
       drawGothicDivider(g, VW * 0.5, 118, 410, Color.FromArgb(224, 184, 92), Color.FromArgb(182, 42, 52));
       drawCenteredText(g, "최종 보스 [종말의 거신 아포칼립스]를 토벌했습니다!", F_GOTHIC_SUB, Color.FromArgb(238, 228, 206), 142);
-      drawCenteredText(g, "달성 LV." + this.level + "   ·   토벌 " + this.kills + "체   ·   최대 " + this.maxCombo + " COMBO   ·   획득 다이아 +" + this.runDiamonds + "개", F_BODY_BOLD, Color.FromArgb(158, 224, 252), 184);
+      drawCenteredText(g, "달성 LV." + this.level + "   ·   토벌 " + this.kills + "체   ·   최대 " + this.maxCombo + " COMBO   ·   획득 수정 +" + this.runDiamonds + "개", F_BODY_BOLD, Color.FromArgb(158, 224, 252), 184);
 
       this.DrawDpsReportPanel(g, VW * 0.5 - 370, 236, 740, 360);
 
@@ -1900,7 +2057,7 @@
       drawMetallicSerifText(g, "전  사  (YOU HAVE FALLEN)", F_GOTHIC_TITLE, Color.FromArgb(244, 128, 134), Color.FromArgb(152, 28, 38), VW * 0.5, 58);
       drawGothicDivider(g, VW * 0.5, 118, 410, Color.FromArgb(188, 144, 78), Color.FromArgb(178, 32, 44));
       drawCenteredText(g, "생존 시간  " + FormatTime(this.elapsedTime) + "   ·   LV." + this.level + "   ·   토벌 " + this.kills + "체   ·   최대 " + this.maxCombo + " COMBO", F_GOTHIC_SUB, Color.FromArgb(232, 222, 206), 142);
-      drawCenteredText(g, "이번 판 획득 하늘색 다이아: +" + this.runDiamonds + "개   (총 보유: " + SaveSystem.Diamonds + "개 · 자동 저장됨)", F_BODY_BOLD, Color.FromArgb(158, 224, 252), 184);
+      drawCenteredText(g, "이번 판 획득 수정: +" + this.runDiamonds + "개   (총 보유: " + SaveSystem.Diamonds + "개 · 자동 저장됨)", F_BODY_BOLD, Color.FromArgb(158, 224, 252), 184);
 
       this.DrawDpsReportPanel(g, VW * 0.5 - 370, 236, 740, 360);
 

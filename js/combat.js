@@ -102,6 +102,13 @@
     pickupRadius: 128,
     expMult: 1.0,
     vampChance: 0,
+    projSpeedMult: 1.0,
+    thornsDmg: 0,
+    durationMult: 1.0,
+    knockbackMult: 1.0,
+    bossDmgMult: 1.0,
+    luckBonus: 0,
+    invulnBonus: 0,
     curseEnemySpeedMult: 1.0,
     curseEnemyDmgMult: 1.0,
 
@@ -121,7 +128,7 @@
     overtimeMode: false,
     runRecorded: false,
 
-    passiveRanks: new Array(9).fill(0),
+    passiveRanks: new Array(19).fill(0),
     banishedKeys: {},
     lockedCards: [],
 
@@ -407,7 +414,7 @@
           Color.FromArgb(132, 198, 174)),
         this.MakeWeapon(2, "뇌전 심판", "뇌신의 천벌", 2, "다중 검기",
           "하늘에서 도트 낙뢰를 꽂고 주변 적들에게 연쇄 번개를 전이시킵니다.",
-          "청백색 신벌 낙뢰 · 동시 낙뢰 줄기 추가 · 공속 가속 및 연쇄 전격 피해 증폭!",
+          "황금빛 대형 천벌 낙뢰 · 번개 굵기 대폭 강화 · 동시 낙뢰 추가 및 연쇄 피해 증폭!",
           Color.FromArgb(222, 198, 112)),
         this.MakeWeapon(3, "사신의 대낫", "영혼 수확자", 5, "성기사의 심장",
           "적진을 관통한 뒤 부메랑처럼 되돌아오는 거대한 해골 대낫을 던집니다.",
@@ -430,13 +437,21 @@
           "초고속 혈인 난사 · 추가 치명타 확률 +22% · 단검 치명타 적중 시 소량 체력 흡수!",
           Color.FromArgb(218, 76, 94)),
         this.MakeWeapon(8, "성수의 병", "정화의 성화", 8, "현자의 고서",
-          "적 무리 위로 성수 병을 던져 깨뜨려 지속 화상 피해를 주는 푸른 성화 지대를 만듭니다.",
-          "성화 지대 대형화 · 지속시간 +1.6초 · 성화 속에서 처치된 적의 경험치 획득량 +25%!",
+          "적 무리 위로 성수 병을 던져 깨뜨려 십자가 모양의 푸른 성화 지대를 만듭니다.",
+          "황금빛 대형 십자가 성화 · 지속시간 +1.6초 · 성화 속 적 처치 경험치 +25%!",
           Color.FromArgb(108, 198, 242)),
         this.MakeWeapon(9, "심판의 대철퇴", "파멸의 성철퇴", 0, "무력의 문장",
           "강력한 넉백으로 적진을 돌파하며 주기적으로 지진 충격파를 일으키는 거대 철퇴를 던집니다.",
           "황금 파멸 철퇴 · 매 타격마다 광역 지진 충격파 발동 · 압도적인 넉백과 분쇄 피해!",
-          Color.FromArgb(216, 184, 108))
+          Color.FromArgb(216, 184, 108)),
+        this.MakeWeapon(10, "사냥꾼의 장궁", "성광의 천궁", 9, "매의 눈",
+          "가장 가까운 적을 향해 빠르고 정밀한 은빛 화살을 부채꼴로 연사합니다.",
+          "황금 성광 화살 난사 · 화살 명중 시 성광 폭발 · 높은 치명타 확률과 빠른 연사력!",
+          Color.FromArgb(142, 228, 206)),
+        this.MakeWeapon(11, "중장 석궁", "심판의 발리스타", 10, "관통의 화살촉",
+          "적 대열을 일직선으로 꿰뚫는 묵직한 강철 볼트를 발사해 강한 넉백과 치명타를 입힙니다.",
+          "진홍·황금 공성 발리스타 · 초고속 2연사 & 관통마다 폭발 충격파 · 막대한 관통 피해!",
+          Color.FromArgb(228, 186, 112))
       ];
     },
 
@@ -452,6 +467,8 @@
           if (w.Id === 0) this.executeThreshold = Math.max(this.executeThreshold, 0.12);
           if (w.Id === 3) this.vampChance += 0.04;
           if (w.Id === 8) this.expMult += 0.08;
+          if (w.Id === 10) this.critChance += 0.05;
+          if (w.Id === 11) this.bonusPierce += 1;
         }
       }
     },
@@ -493,6 +510,13 @@
       this.pickupRadius = 128 + lvMag * 12;
       this.expMult = 1.0 + lvMag * 0.025;
       this.vampChance = 0;
+      this.projSpeedMult = 1.0;
+      this.thornsDmg = 0;
+      this.durationMult = 1.0;
+      this.knockbackMult = 1.0;
+      this.bossDmgMult = 1.0;
+      this.luckBonus = 0;
+      this.invulnBonus = 0;
 
       this.maxWeaponSlots = 4;
       this.extraWeaponSlotOffered = false;
@@ -533,7 +557,7 @@
       this.overtimeMode = false;
       this.runRecorded = false;
 
-      this.passiveRanks = new Array(9).fill(0);
+      this.passiveRanks = new Array(19).fill(0);
       this.banishedKeys = {};
       this.lockedCards = [];
 
@@ -623,7 +647,7 @@
         } else {
           const c = SaveSystem.Classes[cid];
           AudioEngine.PlayClick();
-          this.menuFeedbackText = "[" + c.Name + "] 잠김: 누적 " + c.UnlockKills + "킬 달성 또는 다이아 " + c.UnlockDiamonds + "개로 해금 가능!";
+          this.menuFeedbackText = "[" + c.Name + "] 잠김: 누적 " + c.UnlockKills + "킬 달성 또는 수정 " + c.UnlockDiamonds + "개로 해금 가능!";
           this.menuFeedbackTimer = 3.5;
         }
       }
@@ -635,7 +659,7 @@
         this.ResetRun();
         this.state = GameState.Playing;
       } else if (idx === 1) {
-        this.shopFeedbackText = "배경 오브젝트(화로·항아리·기둥)를 파괴해 얻은 하늘색 다이아로 영구 강화하세요.";
+        this.shopFeedbackText = "배경 오브젝트(화로·항아리·기둥)를 파괴해 얻은 수정으로 영구 강화하세요.";
         this.shopFeedbackTimer = 4.5;
         this.state = GameState.Shop;
       } else if (idx === 2) {
@@ -660,7 +684,7 @@
       }
       const cost = SaveSystem.GetCost(id);
       if (SaveSystem.Diamonds < cost) {
-        this.shopFeedbackText = "하늘색 다이아가 부족합니다! (필요: " + cost + "개 / 보유: " + SaveSystem.Diamonds + "개)";
+        this.shopFeedbackText = "수정이 부족합니다! (필요: " + cost + "개 / 보유: " + SaveSystem.Diamonds + "개)";
         this.shopFeedbackTimer = 2.5;
         AudioEngine.PlayClick();
         return;
@@ -793,7 +817,7 @@
               const refunded = SaveSystem.RefundAll();
               if (refunded > 0) {
                 AudioEngine.PlayDiamond();
-                this.shopFeedbackText = "모든 강화를 초기화하고 하늘색 다이아 " + refunded + "개를 100% 환급받았습니다!";
+                this.shopFeedbackText = "모든 강화를 초기화하고 수정 " + refunded + "개를 100% 환급받았습니다!";
               } else {
                 AudioEngine.PlayClick();
                 this.shopFeedbackText = "초기화할 강화 내역이 없습니다.";
@@ -1146,7 +1170,7 @@
       for (let i = 0; i < this.shrines.length; i++) {
         const sh = this.shrines[i];
         if (sh.Activated) continue;
-        const r = 24 + clearance;
+        const r = 48 + clearance;
         if (DistSq(x, y, sh.X, sh.Y) < r * r) return true;
       }
       return false;
@@ -1172,7 +1196,7 @@
           for (let i = 0; i < this.shrines.length; i++) {
             const sh = this.shrines[i];
             if (sh.Activated) continue;
-            const minR = 22 + entityRadius;
+            const minR = 44 + entityRadius;
             let dx = x - sh.X;
             let dy = y - sh.Y;
             const d2 = dx * dx + dy * dy;
@@ -1431,11 +1455,11 @@
             const p = new Projectile();
             p.FromEnemy = false; p.WeaponId = 0; p.Style = 0; p.Angle = a;
             p.X = this.px + Cos(a) * 20; p.Y = this.py + Sin(a) * 20;
-            p.Vx = Cos(a) * 660; p.Vy = Sin(a) * 660;
+            p.Vx = Cos(a) * 660 * this.projSpeedMult; p.Vy = Sin(a) * 660 * this.projSpeedMult;
             p.Radius = (16 + (awk ? 5 : 0) + (evo ? 6 : 0)) * this.areaMult;
             p.Damage = baseDmg;
             p.Life = 1.45; p.MaxLife = 1.45;
-            p.Pierce = pierce; p.Awakened = awk || evo;
+            p.Pierce = pierce; p.Awakened = awk || evo; p.Evolved = evo;
             p.MainColor = evo ? Color.FromArgb(245, 206, 98) : w0.ThemeColor;
             this.projectiles.push(p);
           }
@@ -1471,8 +1495,8 @@
               const hitR = bladeR + e.Radius;
               if (DistSq(bx, by, e.X, e.Y) <= hitR * hitR) {
                 const roll = this.RollWeaponDamage(baseDmg, 0);
-                this.DamageEnemy(e, roll.dmg, roll.critTier > 0, Cos(a) * 18, Sin(a) * 18, 1, 0, roll.critTier === 2);
-                this.AddRingBurst(2, e.X, e.Y, 5, 18, a + 0.78, 0.12, Color.FromArgb(148, 214, 188));
+                this.DamageEnemy(e, roll.dmg, roll.critTier > 0, Cos(a) * 18 * this.knockbackMult, Sin(a) * 18 * this.knockbackMult, 1, 0, roll.critTier === 2);
+                this.AddRingBurst(2, e.X, e.Y, 5, 18, a + 0.78, 0.12, evo ? Color.FromArgb(255, 118, 134) : Color.FromArgb(148, 214, 188));
               }
             }
           }
@@ -1510,8 +1534,9 @@
             if (!cur) break;
 
             const arc = new LightningArc();
-            arc.Life = 0.22; arc.MaxLife = 0.22;
-            arc.ArcColor = evo ? Color.FromArgb(164, 224, 248) : w2.ThemeColor;
+            arc.Life = evo ? 0.28 : 0.22; arc.MaxLife = arc.Life;
+            arc.Evolved = evo;
+            arc.ArcColor = evo ? Color.FromArgb(255, 212, 62) : w2.ThemeColor;
             arc.HasSkyBolt = true;
             arc.SkyStrikeTarget = { X: cur.X, Y: cur.Y };
             arc.Points.push({ X: cur.X, Y: cur.Y });
@@ -1528,7 +1553,7 @@
               }
               const roll = this.RollWeaponDamage(baseDmg * (1 - c * 0.04), 0);
               this.DamageEnemy(cur, Math.max(8, roll.dmg), roll.critTier > 0, 0, 0, 2, 1, roll.critTier === 2);
-              this.SpawnBurst(cur.X, cur.Y, arc.ArcColor, evo ? 5 : 3);
+              this.SpawnBurst(cur.X, cur.Y, arc.ArcColor, evo ? 6 : 3);
               cx = cur.X; cy = cur.Y;
               cur = this.FindNearestEnemy(cx, cy, 270 * this.areaMult, hit);
             }
@@ -1555,12 +1580,12 @@
             const p = new Projectile();
             p.FromEnemy = false; p.WeaponId = 3; p.Style = 1;
             p.X = this.px; p.Y = this.py;
-            p.Vx = Cos(a) * 470; p.Vy = Sin(a) * 470;
+            p.Vx = Cos(a) * 470 * this.projSpeedMult; p.Vy = Sin(a) * 470 * this.projSpeedMult;
             p.Radius = (24 + w3.Level * 2.0 + (awk ? 6 : 0) + (evo ? 8 : 0)) * this.areaMult;
             p.Damage = baseDmg;
             p.Life = 2.25; p.MaxLife = 2.25;
-            p.Pierce = 999; p.Awakened = awk || evo;
-            p.MainColor = evo ? Color.FromArgb(228, 92, 134) : w3.ThemeColor;
+            p.Pierce = 999; p.Awakened = awk || evo; p.Evolved = evo;
+            p.MainColor = evo ? Color.FromArgb(245, 76, 128) : w3.ThemeColor;
             this.projectiles.push(p);
           }
         }
@@ -1589,12 +1614,12 @@
               tx = rp.X; ty = rp.Y;
             }
             const hz = new HazardZone();
-            hz.Hostile = false; hz.WeaponId = 4; hz.Style = 0; hz.Detonated = false; hz.Awakened = awk || evo;
+            hz.Hostile = false; hz.WeaponId = 4; hz.Style = 0; hz.Detonated = false; hz.Awakened = awk || evo; hz.Evolved = evo;
             hz.X = tx; hz.Y = ty; hz.Radius = rad;
             hz.Timer = 0.50; hz.MaxTimer = 0.50;
-            hz.Duration = 2.3 + (evo ? 1.4 : (awk ? 0.9 : 0)); hz.MaxDuration = hz.Duration;
+            hz.Duration = (2.3 + (evo ? 1.4 : (awk ? 0.9 : 0))) * this.durationMult; hz.MaxDuration = hz.Duration;
             hz.Damage = baseDmg;
-            hz.ZoneColor = evo ? Color.FromArgb(242, 182, 86) : w4.ThemeColor;
+            hz.ZoneColor = evo ? Color.FromArgb(255, 206, 94) : w4.ThemeColor;
             this.hazards.push(hz);
           }
         }
@@ -1618,7 +1643,7 @@
             if (e.Dead) continue;
             const hr = rad + e.Radius;
             if (DistSq(this.px, this.py, e.X, e.Y) <= hr * hr) {
-              e.SlowTimer = evo ? 0.85 : (awk ? 0.65 : 0.48);
+              e.SlowTimer = (evo ? 0.85 : (awk ? 0.65 : 0.48)) * this.durationMult;
               const roll = this.RollWeaponDamage(baseDmg, 0);
               this.DamageEnemy(e, roll.dmg, roll.critTier > 0, 0, 0, 5, 0, roll.critTier === 2);
               if ((awk || evo) && this.hp < this.maxHp && Math.random() < (evo ? 0.09 : 0.05)) {
@@ -1649,13 +1674,13 @@
             const p = new Projectile();
             p.FromEnemy = false; p.WeaponId = 6; p.Style = 3; p.Angle = a;
             p.X = this.px + Cos(a) * 18; p.Y = this.py + Sin(a) * 18;
-            p.Vx = Cos(a) * 780; p.Vy = Sin(a) * 780;
+            p.Vx = Cos(a) * 780 * this.projSpeedMult; p.Vy = Sin(a) * 780 * this.projSpeedMult;
             p.Radius = (14 + (evo ? 5 : 0)) * this.areaMult;
             p.Damage = baseDmg;
             p.Life = 1.25; p.MaxLife = 1.25;
-            p.Pierce = pierce; p.Awakened = awk || evo;
+            p.Pierce = pierce; p.Awakened = awk || evo; p.Evolved = evo;
             p.ShatterFrost = true;
-            p.MainColor = evo ? Color.FromArgb(196, 244, 255) : w6.ThemeColor;
+            p.MainColor = evo ? Color.FromArgb(204, 248, 255) : w6.ThemeColor;
             this.projectiles.push(p);
           }
         }
@@ -1683,14 +1708,14 @@
             const p = new Projectile();
             p.FromEnemy = false; p.WeaponId = 7; p.Style = 4; p.Angle = a;
             p.X = this.px + Cos(a) * 14; p.Y = this.py + Sin(a) * 14;
-            p.Vx = Cos(a) * 720; p.Vy = Sin(a) * 720;
+            p.Vx = Cos(a) * 720 * this.projSpeedMult; p.Vy = Sin(a) * 720 * this.projSpeedMult;
             p.Radius = (11 + (evo ? 3 : 0)) * this.areaMult;
             p.Damage = baseDmg;
             p.Life = 1.15; p.MaxLife = 1.15;
             p.Pierce = 1 + (evo ? 2 : (w7.Level >= 5 ? 1 : 0)) + this.bonusPierce;
             p.BonusCrit = evo ? 0.22 : 0.12;
-            p.Awakened = awk || evo;
-            p.MainColor = evo ? Color.FromArgb(245, 96, 118) : w7.ThemeColor;
+            p.Awakened = awk || evo; p.Evolved = evo;
+            p.MainColor = evo ? Color.FromArgb(255, 198, 86) : w7.ThemeColor;
             this.projectiles.push(p);
           }
         }
@@ -1720,13 +1745,13 @@
             }
             const hz = new HazardZone();
             hz.Hostile = false; hz.WeaponId = 8; hz.Style = 1;
-            hz.Detonated = false; hz.Awakened = awk || evo;
+            hz.Detonated = false; hz.Awakened = awk || evo; hz.Evolved = evo;
             hz.StartX = this.px; hz.StartY = this.py;
             hz.X = tx; hz.Y = ty; hz.Radius = rad;
             hz.Timer = 0.44; hz.MaxTimer = 0.44;
-            hz.Duration = 3.2 + (evo ? 1.6 : (awk ? 0.8 : 0)); hz.MaxDuration = hz.Duration;
+            hz.Duration = (3.2 + (evo ? 1.6 : (awk ? 0.8 : 0))) * this.durationMult; hz.MaxDuration = hz.Duration;
             hz.Damage = baseDmg;
-            hz.ZoneColor = evo ? Color.FromArgb(148, 224, 255) : w8.ThemeColor;
+            hz.ZoneColor = evo ? Color.FromArgb(255, 218, 98) : w8.ThemeColor;
             this.hazards.push(hz);
           }
         }
@@ -1750,14 +1775,85 @@
             const p = new Projectile();
             p.FromEnemy = false; p.WeaponId = 9; p.Style = 5; p.Angle = a;
             p.X = this.px + Cos(a) * 18; p.Y = this.py + Sin(a) * 18;
-            p.Vx = Cos(a) * 390; p.Vy = Sin(a) * 390;
+            p.Vx = Cos(a) * 390 * this.projSpeedMult; p.Vy = Sin(a) * 390 * this.projSpeedMult;
             p.Radius = (25 + w9.Level * 1.8 + (evo ? 8 : 0)) * this.areaMult;
             p.Damage = baseDmg;
             p.Life = 1.65; p.MaxLife = 1.65;
             p.Pierce = 6 + w9.Level + this.bonusPierce;
             p.ShockwaveEvery = evo ? 1 : 2;
-            p.Awakened = awk || evo;
-            p.MainColor = evo ? Color.FromArgb(244, 206, 102) : w9.ThemeColor;
+            p.Awakened = awk || evo; p.Evolved = evo;
+            p.MainColor = evo ? Color.FromArgb(255, 212, 82) : w9.ThemeColor;
+            this.projectiles.push(p);
+          }
+        }
+      }
+
+      // 10: Hunter's Longbow (활)
+      const w10 = this.weapons[10];
+      if (w10 && w10.Level > 0) {
+        w10.CooldownTimer -= dt * effHaste;
+        if (w10.CooldownTimer <= 0) {
+          const evo = w10.Evolved;
+          const awk = w10.Level >= 8;
+          w10.CooldownTimer = Math.max(0.20, 0.66 - w10.Level * 0.044) * (evo ? 0.76 : (awk ? 0.88 : 1));
+          const count = Math.min(7, 1 + ((w10.Level / 2) | 0) + cappedBonus);
+          const baseDmg = 18 + w10.Level * 7.8 + (awk ? 18 : 0) + (evo ? 24 : 0);
+          const pierce = 1 + ((w10.Level / 3) | 0) + this.bonusPierce + (evo ? 2 : 0);
+
+          const useMouse = this.manualAimToggle || this.mouseLeftDown;
+          const target = this.FindNearestEnemy(this.px, this.py, 920, null);
+          const baseAng = useMouse ? Atan2(this.mouseVirtualY - VH * 0.5, this.mouseVirtualX - VW * 0.5)
+                        : (target ? Atan2(target.Y - this.py, target.X - this.px) : Atan2(this.facingY, this.facingX));
+          const spread = Math.min(0.68, (count - 1) * 0.095);
+          const spd = (evo ? 940 : 820) * this.projSpeedMult;
+          for (let i = 0; i < count; i++) {
+            const a = baseAng + (count === 1 ? 0 : (-spread * 0.5 + spread * (i / (count - 1))));
+            const p = new Projectile();
+            p.FromEnemy = false; p.WeaponId = 10; p.Style = 6; p.Angle = a;
+            p.X = this.px + Cos(a) * 18; p.Y = this.py + Sin(a) * 18;
+            p.Vx = Cos(a) * spd; p.Vy = Sin(a) * spd;
+            p.Radius = (11 + (evo ? 4 : 0)) * this.areaMult;
+            p.Damage = baseDmg;
+            p.Life = 1.25; p.MaxLife = 1.25;
+            p.Pierce = pierce; p.BonusCrit = evo ? 0.22 : 0.10;
+            p.Awakened = awk || evo; p.Evolved = evo;
+            p.MainColor = evo ? Color.FromArgb(255, 224, 102) : w10.ThemeColor;
+            this.projectiles.push(p);
+          }
+        }
+      }
+
+      // 11: Heavy Crossbow (석궁)
+      const w11 = this.weapons[11];
+      if (w11 && w11.Level > 0) {
+        w11.CooldownTimer -= dt * effHaste;
+        if (w11.CooldownTimer <= 0) {
+          const evo = w11.Evolved;
+          const awk = w11.Level >= 8;
+          w11.CooldownTimer = Math.max(0.42, 1.24 - w11.Level * 0.082) * (evo ? 0.78 : (awk ? 0.88 : 1));
+          const count = Math.min(5, 1 + ((w11.Level / 3) | 0) + (evo ? 1 : 0) + cappedBonus);
+          const baseDmg = 34 + w11.Level * 14.5 + (awk ? 32 : 0) + (evo ? 42 : 0);
+          const pierce = 4 + ((w11.Level / 2) | 0) + this.bonusPierce + (evo ? 4 : 0);
+
+          const useMouse = this.manualAimToggle || this.mouseLeftDown;
+          const target = this.FindNearestEnemy(this.px, this.py, 940, null);
+          const baseAng = useMouse ? Atan2(this.mouseVirtualY - VH * 0.5, this.mouseVirtualX - VW * 0.5)
+                        : (target ? Atan2(target.Y - this.py, target.X - this.px) : Atan2(this.facingY, this.facingX));
+          const spread = Math.min(0.46, (count - 1) * 0.085);
+          const spd = (evo ? 980 : 860) * this.projSpeedMult;
+          for (let i = 0; i < count; i++) {
+            const a = baseAng + (count === 1 ? 0 : (-spread * 0.5 + spread * (i / (count - 1))));
+            const p = new Projectile();
+            p.FromEnemy = false; p.WeaponId = 11; p.Style = 7; p.Angle = a;
+            p.X = this.px + Cos(a) * 20; p.Y = this.py + Sin(a) * 20;
+            p.Vx = Cos(a) * spd; p.Vy = Sin(a) * spd;
+            p.Radius = (14 + (evo ? 5 : 0)) * this.areaMult;
+            p.Damage = baseDmg;
+            p.Life = 1.35; p.MaxLife = 1.35;
+            p.Pierce = pierce; p.BonusCrit = evo ? 0.25 : 0.14;
+            p.ShockwaveEvery = evo ? 1 : 0;
+            p.Awakened = awk || evo; p.Evolved = evo;
+            p.MainColor = evo ? Color.FromArgb(255, 108, 78) : w11.ThemeColor;
             this.projectiles.push(p);
           }
         }
@@ -1777,8 +1873,8 @@
             this.SpawnParticle(p.X + this.RandRange(-5, 5), p.Y + this.RandRange(-5, 5), -p.Vx * 0.08, -p.Vy * 0.08, 4, 0.18, p.MainColor);
           else if (p.Style === 1)
             this.SpawnParticle(p.X + Cos(p.SpinAngle) * p.Radius * 0.6, p.Y + Sin(p.SpinAngle) * p.Radius * 0.6, this.RandRange(-24, 24), this.RandRange(-24, 24), 4, 0.20, p.MainColor);
-          else if (p.Style === 3 || p.Style === 4)
-            this.SpawnParticle(p.X, p.Y, -p.Vx * 0.07, -p.Vy * 0.07, 3.5, 0.16, p.MainColor);
+          else if (p.Style === 3 || p.Style === 4 || p.Style === 6 || p.Style === 7)
+            this.SpawnParticle(p.X, p.Y, -p.Vx * 0.07, -p.Vy * 0.07, p.Style === 7 ? 4.2 : 3.5, 0.16, p.MainColor);
           else if (p.Style === 5)
             this.SpawnParticle(p.X + this.RandRange(-8, 8), p.Y + this.RandRange(-8, 8), this.RandRange(-30, 30), this.RandRange(-30, 30), 4.5, 0.22, p.MainColor);
         }
@@ -1850,20 +1946,21 @@
             if (DistSq(p.X, p.Y, e.X, e.Y) <= hitR * hitR) {
               p.HitList.push(e);
               const roll = this.RollWeaponDamage(p.Damage, p.BonusCrit);
-              const kb = p.Style === 5 ? 42 : (p.Style === 1 ? 22 : (p.Style === 4 ? 8 : 14));
+              const baseKb = p.Style === 5 ? 42 : (p.Style === 7 ? 32 : (p.Style === 1 ? 22 : (p.Style === 4 ? 8 : (p.Style === 6 ? 12 : 14))));
+              const kb = baseKb * this.knockbackMult;
               const plen = Math.max(1, Sqrt(p.Vx * p.Vx + p.Vy * p.Vy));
               const sfxKind = p.Style === 5 ? 2 : 0;
               this.DamageEnemy(e, roll.dmg, roll.critTier > 0, (p.Vx / plen) * kb, (p.Vy / plen) * kb, p.WeaponId, sfxKind, roll.critTier === 2);
 
               if (p.Style === 3) {
-                e.SlowTimer = Math.max(e.SlowTimer, p.Awakened ? 2.4 : 1.5);
+                e.SlowTimer = Math.max(e.SlowTimer, (p.Awakened ? 2.4 : 1.5) * this.durationMult);
                 if (p.ShatterFrost && !p.IsFrostShard && this.projectiles.length < 220) {
                   const shards = p.Awakened ? 5 : 3;
                   for (let sh = 0; sh < shards; sh++) {
                     const sa = p.Angle + (6.283185 * sh) / shards + 0.35;
                     const sp = new Projectile();
                     sp.FromEnemy = false; sp.WeaponId = 6; sp.Style = 3; sp.Angle = sa;
-                    sp.IsFrostShard = true; sp.ShatterFrost = false;
+                    sp.IsFrostShard = true; sp.ShatterFrost = false; sp.Evolved = p.Evolved;
                     sp.X = e.X; sp.Y = e.Y;
                     sp.Vx = Cos(sa) * 520; sp.Vy = Sin(sa) * 520;
                     sp.Radius = 9 * this.areaMult; sp.Damage = p.Damage * 0.42;
@@ -1875,18 +1972,28 @@
                 }
               } else if (p.Style === 4 && p.Awakened && roll.critTier > 0 && this.hp < this.maxHp && Math.random() < 0.20) {
                 this.hp = Math.min(this.maxHp, this.hp + 1.2);
-              } else if (p.Style === 5 && p.ShockwaveEvery > 0) {
+              } else if ((p.Style === 5 || p.Style === 7) && p.ShockwaveEvery > 0) {
                 p.HitCounter++;
                 if (p.HitCounter % p.ShockwaveEvery === 0) {
-                  const swR = (p.Awakened ? 115 : 86) * this.areaMult;
-                  this.AddRingBurst(0, e.X, e.Y, 12, swR, 0, 0.22, p.MainColor);
-                  this.screenShake = Math.max(this.screenShake, 4.5);
+                  const swR = (p.Style === 7 ? 78 : (p.Awakened ? 115 : 86)) * this.areaMult;
+                  this.AddRingBurst(0, e.X, e.Y, 10, swR, 0, 0.20, p.MainColor);
+                  this.screenShake = Math.max(this.screenShake, p.Style === 7 ? 3.2 : 4.5);
                   for (let k = 0; k < enemyCount; k++) {
                     const ek = this.enemies[k];
                     if (ek.Dead || ek === e) continue;
                     if (DistSq(e.X, e.Y, ek.X, ek.Y) <= swR * swR) {
-                      this.DamageEnemy(ek, roll.dmg * 0.50, false, 0, 0, 9, 0, false);
+                      this.DamageEnemy(ek, roll.dmg * 0.48, false, 0, 0, p.WeaponId, 0, false);
                     }
+                  }
+                }
+              } else if (p.Style === 6 && p.Evolved) {
+                const burstR = 64 * this.areaMult;
+                this.AddRingBurst(0, e.X, e.Y, 8, burstR, 0, 0.16, Color.FromArgb(255, 224, 102));
+                for (let k = 0; k < enemyCount; k++) {
+                  const ek = this.enemies[k];
+                  if (ek.Dead || ek === e) continue;
+                  if (DistSq(e.X, e.Y, ek.X, ek.Y) <= burstR * burstR) {
+                    this.DamageEnemy(ek, roll.dmg * 0.42, false, 0, 0, 10, 0, false);
                   }
                 }
               }
@@ -1966,7 +2073,7 @@
           }
           if (Math.random() < 0.25) {
             const fa = this.RandRange(0, 6.283185), fr = this.RandRange(0, hz.Radius * 0.8);
-            const pCol = hz.Style === 1 ? Color.FromArgb(136, 218, 250) : Color.FromArgb(224, 154, 72);
+            const pCol = hz.Style === 1 ? (hz.Evolved ? Color.FromArgb(255, 224, 118) : Color.FromArgb(136, 218, 250)) : Color.FromArgb(224, 154, 72);
             this.SpawnParticle(hz.X + Cos(fa) * fr, hz.Y + Sin(fa) * fr, this.RandRange(-14, 14), this.RandRange(-60, -28), 4, 0.28, pCol);
           }
 
@@ -2006,15 +2113,31 @@
       if (this.invulnTimer > 0 || this.state !== GameState.Playing) return;
       const finalDmg = Math.max(3, rawDmg - this.armor);
       this.hp -= finalDmg;
-      this.invulnTimer = 0.45;
+      this.invulnTimer = 0.45 + this.invulnBonus;
       this.screenShake = Math.max(this.screenShake, 9);
       AudioEngine.PlayWeaponHit(true, 0);
       this.AddFloatingText("-" + Math.round(finalDmg), this.px, this.py - 30, Color.FromArgb(232, 96, 102), true);
       this.SpawnBurst(this.px, this.py, Color.FromArgb(216, 82, 92), 8);
+
+      if (this.thornsDmg > 0) {
+        const retDmg = (this.thornsDmg + this.armor * 4.5) * this.GetEffectiveDmgMult();
+        const rad = 165 * this.areaMult;
+        this.AddRingBurst(0, this.px, this.py, 16, rad, 0, 0.22, Color.FromArgb(228, 178, 108));
+        for (let i = 0; i < this.enemies.length; i++) {
+          const en = this.enemies[i];
+          if (en.Dead) continue;
+          if (DistSq(this.px, this.py, en.X, en.Y) <= rad * rad) {
+            this.DamageEnemy(en, retDmg, false, 0, 0, -1, 0, false);
+          }
+        }
+      }
     },
 
     DamageEnemy: function (e, dmg, crit, knockX, knockY, weaponId, weaponSfxKind, overcrit) {
       if (e.Dead || e.Hp <= 0) return;
+      if (this.bossDmgMult > 1.0 && (e.IsBoss || e.IsElite || e.Kind === EnemyKind.Golem || e.Kind === EnemyKind.Reaper)) {
+        dmg *= this.bossDmgMult;
+      }
       e.Hp -= dmg;
       e.HitFlash = 0.10;
 
@@ -2034,7 +2157,7 @@
       }
 
       if (!e.IsBoss) {
-        const kbResist = e.IsElite ? 0.25 : (e.Kind === EnemyKind.Skeleton ? 0.5 : 1.0);
+        const kbResist = (e.IsElite || e.Kind === EnemyKind.Golem || e.Kind === EnemyKind.Reaper) ? 0.25 : (e.Kind === EnemyKind.Skeleton || e.Kind === EnemyKind.Gargoyle ? 0.5 : 1.0);
         e.X += knockX * kbResist;
         e.Y += knockY * kbResist;
       }
@@ -2096,7 +2219,7 @@
           pChest.Kind = 5; pChest.X = e.X; pChest.Y = e.Y + 20;
           this.gems.push(pChest);
         }
-        this.AddFloatingText("정예 처치! 다이아 & 리롤 +1", e.X, e.Y - 28, Color.FromArgb(228, 198, 108), true);
+        this.AddFloatingText("정예 처치! 수정 & 리롤 +1", e.X, e.Y - 28, Color.FromArgb(228, 198, 108), true);
       } else if (!e.IsBoss && Math.random() < 0.008) {
         const heal = new Gem();
         heal.Kind = 1; heal.X = e.X; heal.Y = e.Y; heal.Value = 28;
@@ -2115,7 +2238,7 @@
         chest.Kind = 3; chest.X = e.X; chest.Y = e.Y;
         this.gems.push(chest);
 
-        this.AddFloatingText("★ 보스 토벌! 성유물 상자 & 다이아 4개 드랍! ★", e.X, e.Y - 48, Color.FromArgb(242, 208, 108), true);
+        this.AddFloatingText("★ 보스 토벌! 성유물 상자 & 수정 4개 드랍! ★", e.X, e.Y - 48, Color.FromArgb(242, 208, 108), true);
 
         if (e.Kind === EnemyKind.Boss15 && !this.boss15DefeatedPromptShown) {
           this.boss15DefeatedPromptShown = true;

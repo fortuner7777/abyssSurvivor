@@ -33,7 +33,12 @@
     Elite: 5,
     Boss5: 6,
     Boss10: 7,
-    Boss15: 8
+    Boss15: 8,
+    Spider: 9,
+    Wraith: 10,
+    Gargoyle: 11,
+    Golem: 12,
+    Reaper: 13
   };
 
   // ==================== MATH & COLOR UTILITIES ====================
@@ -127,7 +132,7 @@
   class SolidObstacle {
     constructor() {
       this.CellKey = "";
-      this.Kind = 0; // 0:Rock0, 1:Rock1, 2:Tree0, 3:Tree1
+      this.Kind = 0; // 0..4:Rocks, 5..9:Trees
       this.X = 0; this.Y = 0;
       this.Radius = 28;
     }
@@ -136,7 +141,7 @@
   class BlessingShrine {
     constructor() {
       this.X = 0; this.Y = 0;
-      this.Radius = 118;
+      this.Radius = 236;
       this.ChargeProgress = 0;
       this.Activated = false;
       this.Pulse = 0;
@@ -219,7 +224,7 @@
     constructor() {
       this.FromEnemy = false;
       this.WeaponId = -1;
-      this.Style = 0; // 0:HolySwordSlash, 1:ReaperScythe, 2:EnemyOrb, 3:FrostLance, 4:BloodDagger, 5:JudgmentFlail
+      this.Style = 0; // 0:HolySwordSlash, 1:ReaperScythe, 2:EnemyOrb, 3:FrostLance, 4:BloodDagger, 5:JudgmentFlail, 6:BowArrow, 7:CrossbowBolt
       this.X = 0; this.Y = 0;
       this.Vx = 0; this.Vy = 0;
       this.Angle = 0;
@@ -228,6 +233,7 @@
       this.Life = 1; this.MaxLife = 1;
       this.Pierce = 1;
       this.Awakened = false;
+      this.Evolved = false;
       this.Returning = false;
       this.SpinAngle = 0;
       this.TrailTimer = 0;
@@ -247,6 +253,7 @@
       this.Hostile = false;
       this.Detonated = false;
       this.Awakened = false;
+      this.Evolved = false;
       this.WeaponId = -1;
       this.Style = 0; // 0:Meteor/Hostile, 1:HolyWaterVial
       this.StartX = 0; this.StartY = 0;
@@ -265,6 +272,7 @@
       this.Points = [];
       this.SkyStrikeTarget = { X: 0, Y: 0 };
       this.HasSkyBolt = false;
+      this.Evolved = false;
       this.Life = 0.22; this.MaxLife = 0.22;
       this.ArcColor = Color.FromArgb(222, 198, 112);
     }
@@ -538,6 +546,19 @@
     return c;
   }
 
+  function makeBlendedTintCanvas(src, r, gCol, b, strength) {
+    const c = document.createElement("canvas");
+    c.width = src.naturalWidth || src.width;
+    c.height = src.naturalHeight || src.height;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(" + r + "," + gCol + "," + b + "," + strength + ")";
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
   const SpriteBank = {
     BgDungeon: null,
     UiTitleLogo: null,
@@ -546,8 +567,8 @@
     PropPillar: null,
     PropBones: null,
     PropShrine: null,
-    ObsRocks: [null, null],
-    ObsTrees: [null, null],
+    ObsRocks: [null, null, null, null, null],
+    ObsTrees: [null, null, null, null, null],
     PropFlashBrazier: null,
     PropFlashUrn: null,
     PropFlashPillar: null,
@@ -565,15 +586,29 @@
     ItemPerkChest: null,
 
     FxSword: new Array(16).fill(null),
+    FxSwordEvo: new Array(16).fill(null),
     FxSlash: new Array(16).fill(null),
+    FxSlashEvo: new Array(16).fill(null),
     FxScythe: new Array(8).fill(null),
+    FxScytheEvo: new Array(8).fill(null),
     FxMeteor: null,
+    FxMeteorEvo: null,
     FxCrater: null,
+    FxCraterEvo: null,
     FxLance: new Array(16).fill(null),
+    FxLanceEvo: new Array(16).fill(null),
     FxDagger: new Array(16).fill(null),
+    FxDaggerEvo: new Array(16).fill(null),
     FxFlail: new Array(8).fill(null),
+    FxFlailEvo: new Array(8).fill(null),
+    FxArrow: new Array(16).fill(null),
+    FxArrowEvo: new Array(16).fill(null),
+    FxBolt: new Array(16).fill(null),
+    FxBoltEvo: new Array(16).fill(null),
     FxVial: null,
+    FxVialEvo: null,
     FxHolyPool: null,
+    FxHolyPoolEvo: null,
 
     HeroClasses: [[], [], [], []],
     Ghoul: [null, null],
@@ -585,6 +620,11 @@
     Boss5: [null, null],
     Boss10: [null, null],
     Boss15: [null, null],
+    Spider: [null, null],
+    Wraith: [null, null],
+    Gargoyle: [null, null],
+    Golem: [null, null],
+    Reaper: [null, null],
 
     loadedCount: 0,
     totalCount: 0,
@@ -642,10 +682,10 @@
       });
       this._loadImg("prop_bones.png", (img) => { this.PropBones = img; });
       this._loadImg("prop_shrine.png", (img) => { this.PropShrine = img; });
-      this._loadImg("obs_rock_0.png", (img) => { this.ObsRocks[0] = img; });
-      this._loadImg("obs_rock_1.png", (img) => { this.ObsRocks[1] = img; });
-      this._loadImg("obs_tree_0.png", (img) => { this.ObsTrees[0] = img; });
-      this._loadImg("obs_tree_1.png", (img) => { this.ObsTrees[1] = img; });
+      for (let i = 0; i < 5; i++) {
+        this._loadImg("obs_rock_" + i + ".png", (img) => { this.ObsRocks[i] = img; });
+        this._loadImg("obs_tree_" + i + ".png", (img) => { this.ObsTrees[i] = img; });
+      }
 
       this._loadImg("decal_blood.png", (img) => { this.DecalBlood = img; });
       this._loadImg("decal_bones.png", (img) => { this.DecalBones = img; });
@@ -662,19 +702,57 @@
       this._loadImg("item_perk_chest.png", (img) => { this.ItemPerkChest = img; });
 
       for (let i = 0; i < 16; i++) {
-        this._loadImg("fx_sword_" + i + ".png", (img) => { this.FxSword[i] = img; });
-        this._loadImg("fx_slash_" + i + ".png", (img) => { this.FxSlash[i] = img; });
-        this._loadImg("fx_lance_" + i + ".png", (img) => { this.FxLance[i] = img; });
-        this._loadImg("fx_dagger_" + i + ".png", (img) => { this.FxDagger[i] = img; });
+        this._loadImg("fx_sword_" + i + ".png", (img) => {
+          this.FxSword[i] = img;
+          this.FxSwordEvo[i] = makeBlendedTintCanvas(img, 255, 86, 112, 0.52);
+        });
+        this._loadImg("fx_slash_" + i + ".png", (img) => {
+          this.FxSlash[i] = img;
+          this.FxSlashEvo[i] = makeBlendedTintCanvas(img, 255, 206, 64, 0.62);
+        });
+        this._loadImg("fx_lance_" + i + ".png", (img) => {
+          this.FxLance[i] = img;
+          this.FxLanceEvo[i] = makeBlendedTintCanvas(img, 210, 248, 255, 0.52);
+        });
+        this._loadImg("fx_dagger_" + i + ".png", (img) => {
+          this.FxDagger[i] = img;
+          this.FxDaggerEvo[i] = makeBlendedTintCanvas(img, 255, 198, 74, 0.48);
+        });
+        this._loadImg("fx_arrow_" + i + ".png", (img) => {
+          this.FxArrow[i] = img;
+          this.FxArrowEvo[i] = makeBlendedTintCanvas(img, 255, 216, 78, 0.62);
+        });
+        this._loadImg("fx_bolt_" + i + ".png", (img) => {
+          this.FxBolt[i] = img;
+          this.FxBoltEvo[i] = makeBlendedTintCanvas(img, 255, 88, 72, 0.56);
+        });
       }
       for (let i = 0; i < 8; i++) {
-        this._loadImg("fx_scythe_" + i + ".png", (img) => { this.FxScythe[i] = img; });
-        this._loadImg("fx_flail_" + i + ".png", (img) => { this.FxFlail[i] = img; });
+        this._loadImg("fx_scythe_" + i + ".png", (img) => {
+          this.FxScythe[i] = img;
+          this.FxScytheEvo[i] = makeBlendedTintCanvas(img, 242, 62, 118, 0.58);
+        });
+        this._loadImg("fx_flail_" + i + ".png", (img) => {
+          this.FxFlail[i] = img;
+          this.FxFlailEvo[i] = makeBlendedTintCanvas(img, 255, 204, 68, 0.58);
+        });
       }
-      this._loadImg("fx_meteor.png", (img) => { this.FxMeteor = img; });
-      this._loadImg("fx_crater.png", (img) => { this.FxCrater = img; });
-      this._loadImg("fx_vial.png", (img) => { this.FxVial = img; });
-      this._loadImg("fx_holy_pool.png", (img) => { this.FxHolyPool = img; });
+      this._loadImg("fx_meteor.png", (img) => {
+        this.FxMeteor = img;
+        this.FxMeteorEvo = makeBlendedTintCanvas(img, 255, 224, 108, 0.58);
+      });
+      this._loadImg("fx_crater.png", (img) => {
+        this.FxCrater = img;
+        this.FxCraterEvo = makeBlendedTintCanvas(img, 255, 186, 72, 0.45);
+      });
+      this._loadImg("fx_vial.png", (img) => {
+        this.FxVial = img;
+        this.FxVialEvo = makeBlendedTintCanvas(img, 255, 224, 118, 0.55);
+      });
+      this._loadImg("fx_holy_pool.png", (img) => {
+        this.FxHolyPool = img;
+        this.FxHolyPoolEvo = makeBlendedTintCanvas(img, 255, 214, 92, 0.56);
+      });
 
       const classPrefixes = ["knight", "hero_berserker", "hero_dark", "hero_storm"];
       for (let c = 0; c < 4; c++) {
@@ -694,6 +772,11 @@
         this._loadPair("boss5_" + i + ".png", false, this.Boss5, i);
         this._loadPair("boss10_" + i + ".png", false, this.Boss10, i);
         this._loadPair("boss15_" + i + ".png", false, this.Boss15, i);
+        this._loadPair("spider_" + i + ".png", false, this.Spider, i);
+        this._loadPair("wraith_" + i + ".png", false, this.Wraith, i);
+        this._loadPair("gargoyle_" + i + ".png", false, this.Gargoyle, i);
+        this._loadPair("golem_" + i + ".png", false, this.Golem, i);
+        this._loadPair("reaper_" + i + ".png", false, this.Reaper, i);
       }
     }
   };

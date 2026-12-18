@@ -76,10 +76,11 @@
 
           const ob = new SolidObstacle();
           ob.CellKey = key;
-          ob.Kind = (h >> 8) & 3; // 0,1: Rocks, 2,3: Gnarled Trees
+          ob.Kind = (h >> 8) % 10; // 0..4: Rocks (5 shapes/sizes), 5..9: Trees (5 shapes/sizes)
           ob.X = ox;
           ob.Y = oy;
-          ob.Radius = (ob.Kind <= 1) ? 30 : 23;
+          const obRadii = [30, 30, 22, 38, 40, 23, 23, 18, 31, 26];
+          ob.Radius = obRadii[ob.Kind];
           this.solidObstacles.push(ob);
         }
       }
@@ -91,7 +92,7 @@
         }
       }
 
-      // 2. Destructible Props (Braziers, Urns, Cracked Pillars -> drop Sky-Blue Diamonds)
+      // 2. Destructible Props (Braziers, Urns, Cracked Pillars -> drop Crystals)
       const cell = 380;
       const pcx = Math.floor(this.px / cell);
       const pcy = Math.floor(this.py / cell);
@@ -155,12 +156,12 @@
             this.hp = this.maxHp;
             this.invulnTimer = Math.max(this.invulnTimer, 1.5);
             this.screenShake = 12;
-            this.AddRingBurst(0, sh.X, sh.Y, 20, 260, 0, 0.35, Color.FromArgb(124, 232, 192));
-            this.SpawnBurst(sh.X, sh.Y, Color.FromArgb(124, 232, 192), 20);
-            this.SpawnDiamondDrop(sh.X - 18, sh.Y + 12);
-            this.SpawnDiamondDrop(sh.X + 18, sh.Y + 12);
+            this.AddRingBurst(0, sh.X, sh.Y, 20, 320, 0, 0.35, Color.FromArgb(124, 232, 192));
+            this.SpawnBurst(sh.X, sh.Y, Color.FromArgb(124, 232, 192), 24);
+            this.SpawnDiamondDrop(sh.X - 24, sh.Y + 18);
+            this.SpawnDiamondDrop(sh.X + 24, sh.Y + 18);
             this.pendingModals.push(1);
-            this.AddFloatingText("★ 고대 성소 정화! 체력 100% + 다이아 2개 + 보너스 카드! ★", sh.X, sh.Y - 46, Color.FromArgb(132, 238, 198), true);
+            this.AddFloatingText("★ 고대 성소 정화! 체력 100% + 수정 2개 + 보너스 카드! ★", sh.X, sh.Y - 64, Color.FromArgb(132, 238, 198), true);
             this.shrines.splice(i, 1);
           }
         } else if (sh.ChargeProgress > 0) {
@@ -269,7 +270,7 @@
           const sh = new BlessingShrine();
           sh.X = sp.X;
           sh.Y = sp.Y;
-          sh.Radius = 118;
+          sh.Radius = 236;
           this.shrines.push(sh);
           this.AddFloatingText("★ 고대 축복의 성소 출현! 영역을 3초 지켜 보상을 받으세요! ★", this.px, this.py - 74, Color.FromArgb(128, 232, 194), true);
         }
@@ -304,10 +305,15 @@
 
     RollEnemyKind: function (tMin) {
       const r = Math.random();
-      if (tMin >= 3.0 && r < 0.16) return EnemyKind.Bomber;
-      if (tMin >= 1.8 && r < 0.34) return EnemyKind.Mage;
-      if (tMin >= 0.8 && r < 0.58) return EnemyKind.Skeleton;
-      if (r < 0.74) return EnemyKind.Bat;
+      if (tMin >= 3.5 && r < 0.06) return EnemyKind.Reaper;
+      if (tMin >= 2.4 && r < 0.13) return EnemyKind.Golem;
+      if (tMin >= 3.0 && r < 0.22) return EnemyKind.Bomber;
+      if (tMin >= 2.0 && r < 0.32) return EnemyKind.Gargoyle;
+      if (tMin >= 1.6 && r < 0.44) return EnemyKind.Mage;
+      if (tMin >= 1.0 && r < 0.56) return EnemyKind.Wraith;
+      if (tMin >= 0.7 && r < 0.68) return EnemyKind.Skeleton;
+      if (tMin >= 0.3 && r < 0.78) return EnemyKind.Spider;
+      if (r < 0.88) return EnemyKind.Bat;
       return EnemyKind.Ghoul;
     },
 
@@ -393,8 +399,33 @@
         e.Speed = (186 + spdBonus) * this.curseEnemySpeedMult; e.Damage = 24 * dmgScale;
         e.ExpValue = 13 + Math.min(60, tMin) * 1.4;
         e.BodyColor = Color.FromArgb(192, 106, 52); e.RimColor = Color.FromArgb(232, 182, 96);
+      } else if (kind === EnemyKind.Spider) {
+        e.Name = "심연 거미"; e.Radius = 13; e.MaxHp = 22 * hpScale;
+        e.Speed = (178 + spdBonus) * this.curseEnemySpeedMult; e.Damage = 11 * dmgScale;
+        e.ExpValue = 7.5 + Math.min(60, tMin) * 1.0;
+        e.BodyColor = Color.FromArgb(72, 50, 88); e.RimColor = Color.FromArgb(214, 78, 92);
+      } else if (kind === EnemyKind.Wraith) {
+        e.Name = "망령 기사"; e.Radius = 16; e.MaxHp = 48 * hpScale;
+        e.Speed = (132 + spdBonus * 0.85) * this.curseEnemySpeedMult; e.Damage = 14 * dmgScale;
+        e.ExpValue = 13 + Math.min(60, tMin) * 1.4;
+        e.BodyColor = Color.FromArgb(66, 98, 146); e.RimColor = Color.FromArgb(142, 232, 250);
+      } else if (kind === EnemyKind.Gargoyle) {
+        e.Name = "흑요석 가고일"; e.Radius = 18; e.MaxHp = 88 * hpScale;
+        e.Speed = (114 + spdBonus * 0.80) * this.curseEnemySpeedMult; e.Damage = 18 * dmgScale;
+        e.ExpValue = 18 + Math.min(60, tMin) * 1.8;
+        e.BodyColor = Color.FromArgb(92, 98, 114); e.RimColor = Color.FromArgb(242, 178, 78);
+      } else if (kind === EnemyKind.Golem) {
+        e.Name = "심연 강철 골렘"; e.Radius = 32; e.MaxHp = 230 * hpScale;
+        e.Speed = (78 + spdBonus * 0.55) * this.curseEnemySpeedMult; e.Damage = 26 * dmgScale;
+        e.ExpValue = 42 + Math.min(60, tMin) * 3.8;
+        e.BodyColor = Color.FromArgb(92, 98, 116); e.RimColor = Color.FromArgb(255, 146, 56);
+      } else if (kind === EnemyKind.Reaper) {
+        e.Name = "어비스 처형자"; e.Radius = 30; e.MaxHp = 210 * hpScale;
+        e.Speed = (104 + spdBonus * 0.68) * this.curseEnemySpeedMult; e.Damage = 28 * dmgScale;
+        e.ExpValue = 48 + Math.min(60, tMin) * 4.2; e.AttackTimer = this.RandRange(1.6, 2.6);
+        e.BodyColor = Color.FromArgb(68, 34, 46); e.RimColor = Color.FromArgb(236, 72, 86);
       } else if (kind === EnemyKind.Elite) {
-        e.Name = "정예 암흑기사"; e.IsElite = true; e.Radius = 26; e.MaxHp = 400 * hpScale;
+        e.Name = "정예 암흑기사"; e.IsElite = true; e.Radius = 32; e.MaxHp = 400 * hpScale;
         e.Speed = (118 + spdBonus * 0.72) * this.curseEnemySpeedMult; e.Damage = 20 * dmgScale;
         e.ExpValue = 85 + Math.min(60, tMin) * 12; e.AttackTimer = 1.9;
         e.BodyColor = Color.FromArgb(176, 142, 68); e.RimColor = Color.FromArgb(224, 192, 108);
@@ -479,7 +510,7 @@
           e.AttackTimer -= dt;
           if (e.AttackTimer <= 0 && d < 700) {
             e.AttackTimer = 1.95;
-            this.FireEnemyBullet(e.X, e.Y, nx * 310, ny * 310, 7.5, e.Damage, 3.4, Color.FromArgb(204, 108, 176));
+            this.FireEnemyBullet(e.X, e.Y, nx * 310, ny * 310, 8.0, e.Damage, 3.4, Color.FromArgb(255, 62, 74));
           }
         } else if (e.Kind === EnemyKind.Bomber) {
           if (e.TelegraphTimer > 0) {
@@ -498,16 +529,30 @@
             e.X += nx * spd * dt; e.Y += ny * spd * dt;
             if (d < 58) e.TelegraphTimer = 0.48;
           }
+        } else if (e.Kind === EnemyKind.Wraith) {
+          const sway = Sin(this.elapsedTime * 3.8 + e.AnimOffset) * 0.45;
+          e.X += (nx - ny * sway) * spd * dt;
+          e.Y += (ny + nx * sway) * spd * dt;
         } else {
           e.X += nx * spd * dt; e.Y += ny * spd * dt;
-          if (e.IsElite) {
+          if (e.Kind === EnemyKind.Reaper) {
+            e.AttackTimer -= dt;
+            if (e.AttackTimer <= 0 && d < 620) {
+              e.AttackTimer = 2.6;
+              const baseA = Atan2(ny, nx);
+              for (let k = -1; k <= 1; k++) {
+                const a = baseA + k * 0.24;
+                this.FireEnemyBullet(e.X, e.Y, Cos(a) * 290, Sin(a) * 290, 8.5, e.Damage * 0.78, 3.0, Color.FromArgb(255, 68, 72));
+              }
+            }
+          } else if (e.IsElite) {
             e.AttackTimer -= dt;
             if (e.AttackTimer <= 0 && d < 660) {
               e.AttackTimer = 2.2;
               const baseA = Atan2(ny, nx);
               for (let k = -2; k <= 2; k++) {
                 const a = baseA + k * 0.20;
-                this.FireEnemyBullet(e.X, e.Y, Cos(a) * 315, Sin(a) * 315, 8, e.Damage * 0.85, 3.2, Color.FromArgb(224, 188, 98));
+                this.FireEnemyBullet(e.X, e.Y, Cos(a) * 315, Sin(a) * 315, 8, e.Damage * 0.85, 3.2, Color.FromArgb(255, 162, 54));
               }
             }
           }
@@ -612,7 +657,7 @@
             const arms = enraged ? 5 : 4;
             for (let k = 0; k < arms; k++) {
               const a = b.SpiralAngle + (6.283185 * k) / arms;
-              this.FireEnemyBullet(b.X, b.Y, Cos(a) * 300, Sin(a) * 300, 8.5, b.Damage * 0.82, 4.0, Color.FromArgb(192, 112, 212));
+              this.FireEnemyBullet(b.X, b.Y, Cos(a) * 300, Sin(a) * 300, 8.5, b.Damage * 0.82, 4.0, Color.FromArgb(255, 72, 92));
             }
           }
         }
@@ -628,7 +673,7 @@
             hz.Radius = 110;
             hz.Timer = 0.95 + z * 0.18; hz.MaxTimer = hz.Timer;
             hz.Damage = b.Damage * 1.15;
-            hz.ZoneColor = Color.FromArgb(192, 86, 168);
+            hz.ZoneColor = Color.FromArgb(238, 68, 86);
             this.hazards.push(hz);
           }
         }
@@ -721,12 +766,12 @@
             for (let k = 0; k < this.gems.length; k++) {
               if (this.gems[k].Kind === 0 || this.gems[k].Kind === 4) this.gems[k].Magnetized = true;
             }
-            this.AddFloatingText("전체 마력석 & 다이아 흡수!", this.px, this.py - 32, Color.FromArgb(142, 208, 238), true);
+            this.AddFloatingText("전체 마력석 & 수정 흡수!", this.px, this.py - 32, Color.FromArgb(142, 208, 238), true);
           } else if (g.Kind === 4) {
             this.runDiamonds++;
             SaveSystem.AddDiamonds(1);
             AudioEngine.PlayDiamond();
-            this.AddFloatingText("◆ 하늘색 다이아 +1 (보유: " + SaveSystem.Diamonds + ")", this.px, this.py - 34, Color.FromArgb(138, 222, 255), true);
+            this.AddFloatingText("◆ 수정 +1 (보유: " + SaveSystem.Diamonds + ")", this.px, this.py - 34, Color.FromArgb(138, 222, 255), true);
           } else if (g.Kind === 6) {
             this.TriggerSoulNovaBomb();
           } else if (g.Kind === 3) {
@@ -828,10 +873,10 @@
 
     RollRarity: function () {
       const r = Math.random();
-      const luckBonus = Math.min(0.14, this.level * 0.004);
-      if (r < 0.055 + luckBonus * 0.42) return 3;
-      if (r < 0.21 + luckBonus * 0.80) return 2;
-      if (r < 0.50 + luckBonus) return 1;
+      const luck = Math.min(0.28, this.level * 0.004 + (this.luckBonus || 0));
+      if (r < 0.055 + luck * 0.42) return 3;
+      if (r < 0.21 + luck * 0.80) return 2;
+      if (r < 0.50 + luck) return 1;
       return 0;
     },
 
@@ -911,13 +956,13 @@
         }
       }
 
-      for (let tries = 0; tries < 28; tries++) {
-        const pid = (Math.random() * 9) | 0;
+      for (let tries = 0; tries < 36; tries++) {
+        const pid = (Math.random() * 19) | 0;
         if (pid === 2 && (this.bonusProjectiles >= MAX_BONUS_PROJECTILES || Math.random() < 0.55)) continue;
 
         const pk = "P" + pid;
         if (this.banishedKeys[pk]) continue;
-        if (tries < 16 && usedKeys.indexOf(pk) >= 0) continue;
+        if (tries < 22 && usedKeys.indexOf(pk) >= 0) continue;
 
         let rarity = this.RollRarity();
         if (pid === 2 && rarity < 2) rarity = 2;
@@ -1017,7 +1062,7 @@
       c.PoolKey = "P" + pid;
       c.Rarity = rarity;
       c.Accent = RarityColor(rarity);
-      c.Subtitle = RarityLabel(rarity) + " 패시브";
+      c.Subtitle = RarityLabel(rarity) + " 보조 카드";
 
       const minPct = [0.5, 1.4, 2.8, 5.0];
       const maxPct = [0.9, 2.0, 3.8, 6.5];
@@ -1087,7 +1132,7 @@
         c.StatBadge = "공격범위 +" + area.toFixed(1) + "%";
         c.SynergyHint = "진화 시너지: 홍련의 운석";
         c.Description = "모든 무기의 공격 범위·크기가 +" + area.toFixed(1) + "% 커지고 흡수 반경이 +6 넓어집니다.";
-      } else {
+      } else if (pid === 8) {
         const xp = this.RollTenth(minPct[rIdx] * 1.15, maxPct[rIdx] * 1.15);
         const magVals = [4, 9, 16, 26];
         const mag = magVals[rIdx];
@@ -1096,7 +1141,91 @@
         c.Value2 = mag;
         c.StatBadge = "경험치 +" + xp.toFixed(1) + "% / 자석 +" + mag;
         c.SynergyHint = "진화 시너지: 성수의 병";
-        c.Description = "경험치 획득량이 +" + xp.toFixed(1) + "% 증가하고 보석·다이아 흡수 범위가 넓어집니다.";
+        c.Description = "경험치 획득량이 +" + xp.toFixed(1) + "% 증가하고 보석·수정 흡수 범위가 넓어집니다.";
+      } else if (pid === 9) {
+        const pspd = this.RollTenth(minPct[rIdx] * 1.8, maxPct[rIdx] * 1.8);
+        const cc = this.RollTenth(minPct[rIdx] * 0.45, maxPct[rIdx] * 0.45);
+        c.Title = "매의 눈";
+        c.Value1 = pspd / 100.0;
+        c.Value2 = cc / 100.0;
+        c.StatBadge = "탄속 +" + pspd.toFixed(1) + "% / 치명율 +" + cc.toFixed(1) + "%";
+        c.SynergyHint = "진화 시너지: 사냥꾼의 장궁 (활)";
+        c.Description = "모든 투사체의 비행 속도가 빨라지고 치명타 확률이 상승합니다.";
+      } else if (pid === 10) {
+        const prc = rIdx >= 2 ? 2 : 1;
+        const cd = this.RollTenth(minPct[rIdx] * 1.4, maxPct[rIdx] * 1.4);
+        c.Title = "관통의 화살촉";
+        c.Value1 = prc;
+        c.Value2 = cd / 100.0;
+        c.StatBadge = "관통력 +" + prc + " / 치명피해 +" + cd.toFixed(1) + "%";
+        c.SynergyHint = "진화 시너지: 중장 석궁 (석궁)";
+        c.Description = "투사체의 적 관통 횟수가 증가하고 치명타 피해 배율이 상승합니다.";
+      } else if (pid === 11) {
+        const vamp = this.RollTenth(minPct[rIdx] * 0.45, maxPct[rIdx] * 0.45);
+        c.Title = "흡혈의 반지";
+        c.Value1 = vamp / 100.0;
+        c.StatBadge = "처치 흡혈 확률 +" + vamp.toFixed(1) + "%";
+        c.SynergyHint = "생존 보조 카드 · 장기전 회복";
+        c.Description = "적을 처치할 때 체력을 회복하는 흡혈 확률이 +" + vamp.toFixed(1) + "% 상승합니다.";
+      } else if (pid === 12) {
+        const thVals = [18, 34, 58, 95];
+        const ar = this.RollTenth(minPct[rIdx] * 0.35, maxPct[rIdx] * 0.35);
+        c.Title = "철벽의 가시갑옷";
+        c.Value1 = thVals[rIdx];
+        c.Value2 = ar;
+        c.StatBadge = "반격 피해 +" + thVals[rIdx] + " / 방어력 +" + ar.toFixed(1);
+        c.SynergyHint = "피격 시 주변 적에게 가시 반격 폭발";
+        c.Description = "피해를 입을 때 주변 적들에게 방어력 비례 가시 충격파로 반격합니다.";
+      } else if (pid === 13) {
+        const dur = this.RollTenth(minPct[rIdx] * 1.5, maxPct[rIdx] * 1.5);
+        c.Title = "영혼의 등불";
+        c.Value1 = dur / 100.0;
+        c.StatBadge = "지속시간 +" + dur.toFixed(1) + "%";
+        c.SynergyHint = "운석 화염·성수 십자가·빙결 둔화 연장";
+        c.Description = "성수 지대, 운석 화염, 빙결 둔화 등 장판과 상태이상 지속시간이 늘어납니다.";
+      } else if (pid === 14) {
+        const kb = this.RollTenth(minPct[rIdx] * 2.0, maxPct[rIdx] * 2.0);
+        const atk = this.RollTenth(minPct[rIdx] * 0.55, maxPct[rIdx] * 0.55);
+        c.Title = "거인의 건틀릿";
+        c.Value1 = kb / 100.0;
+        c.Value2 = atk / 100.0;
+        c.StatBadge = "넉백 +" + kb.toFixed(1) + "% / 공격력 +" + atk.toFixed(1) + "%";
+        c.SynergyHint = "적 밀쳐내기 강화 · 포위 탈출";
+        c.Description = "무기 타격 시 적을 밀쳐내는 넉백 힘과 공격력이 함께 상승합니다.";
+      } else if (pid === 15) {
+        const bd = this.RollTenth(minPct[rIdx] * 1.8, maxPct[rIdx] * 1.8);
+        c.Title = "보스 학살자의 인장";
+        c.Value1 = bd / 100.0;
+        c.StatBadge = "강적·보스 피해 +" + bd.toFixed(1) + "%";
+        c.SynergyHint = "보스·정예·골렘·처형자 특화 피해";
+        c.Description = "보스, 정예 및 대형 강적에게 가하는 피해량이 크게 증가합니다.";
+      } else if (pid === 16) {
+        const lk = this.RollTenth(minPct[rIdx] * 0.7, maxPct[rIdx] * 0.7);
+        const dia = this.RollTenth(minPct[rIdx] * 1.6, maxPct[rIdx] * 1.6);
+        c.Title = "행운의 성배";
+        c.Value1 = lk / 100.0;
+        c.Value2 = dia / 100.0;
+        c.StatBadge = "행운 +" + lk.toFixed(1) + "% / 수정 추가드랍 +" + dia.toFixed(1) + "%";
+        c.SynergyHint = "전설·영웅 카드 출현율 & 수정 드랍 상승";
+        c.Description = "상위 등급 카드가 등장할 확률과 오브젝트 파괴 시 수정 추가 드랍률이 상승합니다.";
+      } else if (pid === 17) {
+        const dcd = this.RollTenth(minPct[rIdx] * 1.2, maxPct[rIdx] * 1.2);
+        const inv = [0.05, 0.09, 0.14, 0.22][rIdx];
+        c.Title = "신속의 망토";
+        c.Value1 = Math.min(0.18, dcd / 100.0);
+        c.Value2 = inv;
+        c.StatBadge = "대시 쿨 -" + dcd.toFixed(1) + "% / 무적 +" + inv.toFixed(2) + "초";
+        c.SynergyHint = "회피 기동력 & 피격 후 무적시간 연장";
+        c.Description = "대시 재사용 대기시간이 단축되고 피격 후 무적 시간이 길어집니다.";
+      } else {
+        const ex = [0.015, 0.025, 0.04, 0.06][rIdx];
+        const oc = this.RollTenth(minPct[rIdx] * 2.2, maxPct[rIdx] * 2.2);
+        c.Title = "처형인의 칼날";
+        c.Value1 = ex;
+        c.Value2 = oc / 100.0;
+        c.StatBadge = "처형 임계치 +" + (ex * 100).toFixed(1) + "% / 초치명 +" + oc.toFixed(1) + "%";
+        c.SynergyHint = "약해진 일반적 즉사 처형 & 초치명 강화";
+        c.Description = "체력이 낮아진 일반 적을 즉사 처형하는 임계치와 초치명타 배율이 상승합니다.";
       }
 
       this.RefreshPassivePreview(c);
@@ -1121,8 +1250,28 @@
         c.PreviewText = "방어력 " + this.armor.toFixed(1) + " ▶ " + (this.armor + c.Value1).toFixed(1);
       } else if (pid === 7) {
         c.PreviewText = "공격범위 " + (this.areaMult * 100).toFixed(1) + "% ▶ " + ((this.areaMult + c.Value1) * 100).toFixed(1) + "%";
-      } else {
+      } else if (pid === 8) {
         c.PreviewText = "경험치 " + (this.expMult * 100).toFixed(1) + "% ▶ " + ((this.expMult + c.Value1) * 100).toFixed(1) + "%";
+      } else if (pid === 9) {
+        c.PreviewText = "투사체 속도 " + (this.projSpeedMult * 100).toFixed(1) + "% ▶ " + ((this.projSpeedMult + c.Value1) * 100).toFixed(1) + "%";
+      } else if (pid === 10) {
+        c.PreviewText = "추가 관통 +" + this.bonusPierce + " ▶ +" + (this.bonusPierce + (c.Value1 | 0));
+      } else if (pid === 11) {
+        c.PreviewText = "처치 흡혈 " + (this.vampChance * 100).toFixed(1) + "% ▶ " + ((this.vampChance + c.Value1) * 100).toFixed(1) + "%";
+      } else if (pid === 12) {
+        c.PreviewText = "가시 반격 " + (this.thornsDmg | 0) + " ▶ " + ((this.thornsDmg + c.Value1) | 0);
+      } else if (pid === 13) {
+        c.PreviewText = "지속시간 " + (this.durationMult * 100).toFixed(1) + "% ▶ " + ((this.durationMult + c.Value1) * 100).toFixed(1) + "%";
+      } else if (pid === 14) {
+        c.PreviewText = "넉백 " + (this.knockbackMult * 100).toFixed(1) + "% ▶ " + ((this.knockbackMult + c.Value1) * 100).toFixed(1) + "%";
+      } else if (pid === 15) {
+        c.PreviewText = "보스·강적 피해 " + (this.bossDmgMult * 100).toFixed(1) + "% ▶ " + ((this.bossDmgMult + c.Value1) * 100).toFixed(1) + "%";
+      } else if (pid === 16) {
+        c.PreviewText = "행운 보너스 +" + (this.luckBonus * 100).toFixed(1) + "% ▶ +" + ((this.luckBonus + c.Value1) * 100).toFixed(1) + "%";
+      } else if (pid === 17) {
+        c.PreviewText = "대시 쿨 " + this.dashMaxCooldown.toFixed(2) + "s ▶ " + (this.dashMaxCooldown * (1 - c.Value1)).toFixed(2) + "s";
+      } else {
+        c.PreviewText = "처형 임계치 " + (this.executeThreshold * 100).toFixed(1) + "% ▶ " + (Math.min(0.28, this.executeThreshold + c.Value1) * 100).toFixed(1) + "%";
       }
     },
 
@@ -1175,9 +1324,9 @@
           c.Description = "죽음에 이르는 피해를 입을 때 체력을 100% 회복하고 주변 적들을 날려버리며 3초 무적 상태로 즉시 부활합니다!";
         } else if (pid === 4) {
           c.Title = "보물 사냥꾼의 축복";
-          c.StatBadge = "하늘색 다이아 +3 & 2배 드랍 +35%";
-          c.PreviewText = "보유 다이아 " + SaveSystem.Diamonds + " ▶ " + (SaveSystem.Diamonds + 3);
-          c.Description = "상점용 하늘색 다이아 3개를 즉시 영구 획득하고, 배경 오브젝트 파괴 시 추가 다이아 드랍 확률이 +35% 증가합니다.";
+          c.StatBadge = "수정 +3 & 2배 드랍 +35%";
+          c.PreviewText = "보유 수정 " + SaveSystem.Diamonds + " ▶ " + (SaveSystem.Diamonds + 3);
+          c.Description = "상점용 수정 3개를 즉시 영구 획득하고, 배경 오브젝트 파괴 시 추가 수정 드랍 확률이 +35% 증가합니다.";
         } else {
           c.Title = "전략가의 서고";
           c.StatBadge = "리롤 +2 / 제외 +2 / 잠금 +2";
@@ -1300,7 +1449,7 @@
           SaveSystem.AddDiamonds(3);
           this.extraDiamondChance += 0.35;
           AudioEngine.PlayDiamond();
-          this.AddFloatingText("특전: 하늘색 다이아 +3 영구 획득!", this.px, this.py - 40, c.Accent, true);
+          this.AddFloatingText("특전: 수정 +3 영구 획득!", this.px, this.py - 40, c.Accent, true);
         } else {
           this.rerolls += 2;
           this.banishes += 2;
@@ -1335,7 +1484,17 @@
         else if (pid === 5) { this.maxHp += c.Value1; this.hp = Math.min(this.maxHp, this.hp + c.Value1); this.hpRegen += c.Value2; }
         else if (pid === 6) this.armor += c.Value1;
         else if (pid === 7) { this.areaMult += c.Value1; this.pickupRadius += 6; }
-        else { this.expMult += c.Value1; this.pickupRadius += c.Value2; }
+        else if (pid === 8) { this.expMult += c.Value1; this.pickupRadius += c.Value2; }
+        else if (pid === 9) { this.projSpeedMult += c.Value1; this.critChance += c.Value2; }
+        else if (pid === 10) { this.bonusPierce += (c.Value1 | 0); this.critMult += c.Value2; }
+        else if (pid === 11) { this.vampChance += c.Value1; }
+        else if (pid === 12) { this.thornsDmg += c.Value1; this.armor += c.Value2; }
+        else if (pid === 13) { this.durationMult += c.Value1; }
+        else if (pid === 14) { this.knockbackMult += c.Value1; this.dmgMult += c.Value2; }
+        else if (pid === 15) { this.bossDmgMult += c.Value1; }
+        else if (pid === 16) { this.luckBonus += c.Value1; this.extraDiamondChance += c.Value2; }
+        else if (pid === 17) { this.dashMaxCooldown = Math.max(0.75, this.dashMaxCooldown * (1 - c.Value1)); this.invulnBonus += c.Value2; }
+        else { this.executeThreshold = Math.min(0.28, this.executeThreshold + c.Value1); this.overcritMult += c.Value2; }
         this.CheckWeaponEvolutions();
       }
 
